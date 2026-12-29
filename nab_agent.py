@@ -23,11 +23,23 @@ READ_TOOLS = {
 }
 WRITE_TOOLS = {
     "make_report": 'Make a report file. args: range (today, yesterday, this_week, last_week, this_month, last_month), paper, cat, client, template. NEEDS CONFIRMATION.',
+    "daily_report": 'Build the daily analysis workbook. args: day (YYYY-MM-DD, optional), upload (true also puts it on the shared Drive). NEEDS CONFIRMATION.',
+    "note_add": 'Save a note for Riko to remember. args: text. NEEDS CONFIRMATION.',
+    "note_delete": 'Delete a saved note by its index. args: i. NEEDS CONFIRMATION.',
+    "saved_search_put": 'Save a named archive search. args: name, query (object with q/paper/cat/date_from/date_to). NEEDS CONFIRMATION.',
+    "saved_search_delete": 'Delete a saved archive search. args: name. NEEDS CONFIRMATION.',
+    "phone_taken": 'Mark a phone-queue entry as taken. args: id. NEEDS CONFIRMATION.',
+    "phone_release": 'Put a taken phone-queue entry back in the waiting list. args: id. NEEDS CONFIRMATION.',
+    "phone_delete": 'Delete a phone-queue entry and its image. args: id. NEEDS CONFIRMATION.',
+    "schedule_job_save": 'Create or update a scheduled job. args: job (id, name, kind report/selfcheck/daily, time HH:MM, days, params, deliver, chat, tg_chat, mail_to, enabled). NEEDS CONFIRMATION.',
+    "schedule_job_delete": 'Delete a scheduled job. args: id. NEEDS CONFIRMATION.',
+    "schedule_job_run": 'Run a scheduled job now, including delivery (folder/Telegram/WhatsApp/mail/Drive as set on the job). args: id. NEEDS CONFIRMATION.',
+    "delete_clips": 'Delete clip files that are in the archive. args: paths (list of full paths from search_archive). NEEDS CONFIRMATION.',
 }
 
 
 def _short(r):
-    return {k: r.get(k, "") for k in ("name", "paper", "page", "pos", "size", "cat", "date", "user")}
+    return {k: r.get(k, "") for k in ("name", "paper", "page", "pos", "size", "cat", "date", "user", "path")}
 
 
 class Agent:
@@ -79,14 +91,69 @@ class Agent:
         return {"error": "unknown tool " + str(name)}
 
     def do_write(self, name, args):
+        args = args if isinstance(args, dict) else {}
         if name == "make_report":
             import nab_reports
             p = {k: str(args.get(k) or "") for k in ("range", "paper", "cat", "client", "template")}
             p["range"] = p["range"] or "today"
             r = nab_reports.run_report(self._arch(), p, user=getattr(self.e, "current_user", "") or "")
             if r.get("ok"):
-                return {"ok": True, "text": f'Report ready: {r.get("n")} clips. Saved as {r.get("path", "")}', "path": r.get("path", "")}
+                return {"ok": True, "text": f'Report ready: {r.get("n")} clips. Saved as {r.get("path", "")}', "path": r.get("path", ""), "n": r.get("n")}
             return {"ok": False, "text": r.get("error") or "The report could not be made."}
+        if name == "daily_report":
+            import nab_tools
+            r = nab_tools.get("reports", self.e).api_daily_now(args)
+            if r.get("ok") is False:
+                return {"ok": False, "text": r.get("error") or "The daily report could not be made."}
+            return {"ok": True, "text": "Daily report ready.", **{k: r.get(k) for k in ("path", "doc", "link", "n", "upload_error") if r.get(k)}}
+        if name in ("note_add", "note_delete"):
+            import nab_tools
+            t = nab_tools.get("ai", self.e)
+            r = t.api_note_add(args) if name == "note_add" else t.api_note_del(args)
+            return {"ok": bool(r.get("ok")), "text": "Note saved." if name == "note_add" else "Note deleted."}
+        if name in ("saved_search_put", "saved_search_delete"):
+            arch = self._arch()
+            if name == "saved_search_put":
+                ok = arch.saved_put(args.get("name"), args.get("query") if isinstance(args.get("query"), dict) else {})
+                return {"ok": bool(ok), "text": "Saved search stored." if ok else "Give the saved search a name.", "saved": arch.saved_list()}
+            arch.saved_delete(str(args.get("name") or ""))
+            return {"ok": True, "text": "Saved search deleted.", "saved": arch.saved_list()}
+        if name in ("phone_taken", "phone_release", "phone_delete"):
+            import nab_tools
+            t = nab_tools.get("phone", self.e)
+            r = {"phone_taken": t.api_taken, "phone_release": t.api_release, "phone_delete": t.api_delete}[name](args)
+            return {"ok": bool(r.get("ok")), "text": r.get("error") or "Phone queue updated."}
+        if name in ("schedule_job_save", "schedule_job_delete", "schedule_job_run"):
+            import nab_schedule
+            if name == "schedule_job_save":
+                job = nab_schedule.save_job(args.get("job") if isinstance(args.get("job"), dict) else {})
+                return {"ok": True, "text": f'Job "{job["name"]}" saved for {job["time"]}.', "job": job, "jobs": nab_schedule.jobs()}
+            if name == "schedule_job_delete":
+                nab_schedule.delete_job(str(args.get("id") or ""))
+                return {"ok": True, "text": "Job deleted.", "jobs": nab_schedule.jobs()}
+            r = nab_schedule.get(self.e).run_now(str(args.get("id") or ""))
+            return {"ok": bool(r.get("ok")), "text": r.get("msg") or "", "path": r.get("path", "")}
+        if name == "delete_clips":
+            import os
+            arch = self._arch()
+            deleted, skipped = [], []
+            for path in (args.get("paths") or [])[:50]:
+                path = str(path or "")
+                try:
+                    if path and arch.has(path) and os.path.isfile(path):
+                        os.remove(path)
+                        arch.remove(path)
+                        deleted.append(path)
+                        try:
+                            import nab_accounts
+                            nab_accounts.audit("delete_clip", os.path.basename(path))
+                        except Exception:
+                            pass
+                    else:
+                        skipped.append(path)
+                except Exception as ex:
+                    skipped.append(path + " (" + str(ex)[:60] + ")")
+            return {"ok": bool(deleted), "text": f"Deleted {len(deleted)} clip(s).", "deleted": deleted, "skipped": skipped}
         return {"ok": False, "text": "Unknown action."}
 
     def confirm(self, pid, yes=True):

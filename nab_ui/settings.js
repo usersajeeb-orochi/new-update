@@ -187,14 +187,16 @@
 
   // ───── Claude connection (MCP) ─────
   S.r_claude = async function (b) {
-    hd(b, "Claude", "Connect Claude (claude.ai, the phone app, Claude Desktop) to NAB once. Claude can then search your saved clips and read today's numbers. It can only read: it cannot change or delete clips. No NAB sign-in is needed.");
+    hd(b, "Claude", "Connect Claude or Muse to NAB once. They can then search your saved clips and read today's numbers. Write access (reports, schedules, deleting clips) is a separate switch below, off until you turn it on. No NAB sign-in is needed.");
     const r = await api("claude_get");
     const o = card(b, "Online connector (recommended)", `
-      ${chk("clCl", "Let Claude read NAB on this PC", r.cloud)} <span class="tag">${!r.cloud ? "off" : (r.cloud_polling ? "ready" : "connecting…")}</span>
+      ${chk("clCl", "Let Claude / Muse read NAB on this PC", r.cloud)}
+      ${chk("clWr", "Also allow write access (make and send reports, change schedules, phone queue, notes, delete clips)", r.write)} <span class="tag">${!r.cloud ? "off" : (r.cloud_polling ? "ready" : "connecting…")}</span>
       <p class="hint">NAB must be open on this PC. Claude asks the NAB owner once, in Telegram (Allow / Deny). /claudeoff in Telegram cuts every Claude off.</p>
       <h4>Connect in 3 steps</h4>
       <ol class="hint"><li>In Claude open <b>Settings → Connectors → Add custom connector</b>.</li><li>Paste this address: <code>${esc(r.cloud_url || "(cloud address missing)")}</code> <button class="btn" id="clUrl">Copy address</button></li><li>Press <b>Connect</b>. The owner taps <b>Allow</b> in Telegram, and Claude is connected for good.</li></ol>`);
     $("#clCl", o).onchange = async (e) => { await api("claude_set", { cloud: e.target.checked }); toast(e.target.checked ? "Claude can read NAB ✓" : "Claude connection off"); render(); };
+    $("#clWr", o).onchange = async (e) => { await api("claude_set", { write: e.target.checked }); toast(e.target.checked ? "Write access on ✓" : "Write access off"); };
     $("#clUrl", o).onclick = async () => { try { await navigator.clipboard.writeText(r.cloud_url); toast("Address copied ✓"); } catch (e) { toast("Could not copy"); } };
     const d = card(b, "This PC only (advanced)", `
       ${chk("clOn", "Also allow a local connection on this PC", r.enabled)} <span class="tag">${r.running ? "on · port " + r.port : (r.enabled ? "not running" : "off")}</span>

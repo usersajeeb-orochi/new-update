@@ -72,15 +72,19 @@ def test_server_needs_token_blocks_browsers_and_locked_nab(tmp_path, monkeypatch
         s.stop()
 
 
-def test_worker_runs_only_read_tools_and_needs_no_sign_in(tmp_path, monkeypatch):
+def test_worker_runs_read_tools_and_write_only_when_allowed(tmp_path, monkeypatch):
+    _cfg(tmp_path, monkeypatch)                                # write switch off by default
     class Eng:
         authorized = False                                     # not signed in: still answers
     w = nab_mcp.CloudWorker(Eng())
     import nab_agent
     monkeypatch.setattr(nab_agent.Agent, "run_tool", lambda self, n, a: {"n": n, "a": a})
+    monkeypatch.setattr(nab_agent.Agent, "do_write", lambda self, n, a: {"w": n, "a": a})
     assert w._run({"tool": "list_filters", "args": {"q": 1}}) == {"n": "list_filters", "a": {"q": 1}}
-    assert "not allowed" in w._run({"tool": "make_report", "args": {}})["error"]
+    assert "write access is off" in w._run({"tool": "make_report", "args": {}})["error"]
     assert "not allowed" in w._run({"tool": "rm_everything"})["error"]
+    _cfg(tmp_path, monkeypatch, write=True)                    # owner turned write access on
+    assert w._run({"tool": "delete_clips", "args": {"paths": []}}) == {"w": "delete_clips", "a": {"paths": []}}
 
 
 def test_bridge_answers_locally_and_reports_nab_closed(tmp_path, monkeypatch):

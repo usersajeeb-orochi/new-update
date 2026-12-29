@@ -7,7 +7,8 @@
 #                 Claude Code and other HTTP-capable clients connect to the endpoint directly.
 #
 # The tools are the same ones Riko uses (nab_agent): search saved clips, today's numbers, health check, phone queue,
-# schedules, and (only if allowed in Settings) making a report file. No tool deletes or changes clips.
+# schedules, and (only if write access is allowed in Settings) reports, notes, saved searches, phone-queue actions,
+# scheduled jobs and deleting clips.
 import os
 import sys
 import json
@@ -35,9 +36,31 @@ TOOLS = {
     "self_check": {"description": "Run NAB's health check (internet, Drive, Telegram, disk, backups) and list problems.", "schema": {}, "write": False},
     "phone_queue": {"description": "Entries the colleague sent from the phone that are not yet taken.", "schema": {}, "write": False},
     "scheduled_jobs": {"description": "NAB's scheduled reports and whether they are on.", "schema": {}, "write": False},
-    "make_report": {"description": "Make a report file on this PC (Excel/PDF as set in NAB). Only offered when allowed in NAB Settings > Claude.",
+    "make_report": {"description": "Make a report file on this PC (Excel/PDF as set in NAB). Only offered when write access is allowed in NAB Settings > Claude.",
                     "schema": {"range": dict(_S, description="today, yesterday, this_week, last_week, this_month, last_month"), "paper": _S, "cat": _S,
                                "client": _S, "template": _S}, "write": True},
+    "daily_report": {"description": "Build the daily analysis workbook on this PC. upload=true also puts it on the shared Drive.",
+                     "schema": {"day": dict(_S, description="YYYY-MM-DD, default today"), "upload": {"type": "boolean"}}, "write": True},
+    "note_add": {"description": "Save a note for Riko to remember.", "schema": {"text": _S}, "write": True},
+    "note_delete": {"description": "Delete a saved note by its index.", "schema": {"i": {"type": "integer"}}, "write": True},
+    "saved_search_put": {"description": "Save a named archive search.",
+                         "schema": {"name": _S, "query": {"type": "object", "properties": {"q": _S, "paper": _S, "cat": _S, "date_from": _S, "date_to": _S}}}, "write": True},
+    "saved_search_delete": {"description": "Delete a saved archive search.", "schema": {"name": _S}, "write": True},
+    "phone_taken": {"description": "Mark a phone-queue entry as taken.", "schema": {"id": _S}, "write": True},
+    "phone_release": {"description": "Put a taken phone-queue entry back in the waiting list.", "schema": {"id": _S}, "write": True},
+    "phone_delete": {"description": "Delete a phone-queue entry and its image.", "schema": {"id": _S}, "write": True, "destructive": True},
+    "schedule_job_save": {"description": "Create or update a scheduled job (report, selfcheck or daily).",
+                          "schema": {"job": {"type": "object", "properties": {
+                              "id": _S, "name": _S, "kind": dict(_S, description="report, selfcheck or daily"), "enabled": {"type": "boolean"},
+                              "time": dict(_S, description="HH:MM"), "days": {"type": "array", "items": {"type": "integer"}},
+                              "catchup_h": {"type": "integer"},
+                              "params": {"type": "object", "properties": {k: _S for k in ("template", "cat", "paper", "range", "date_from", "date_to", "user", "client")}},
+                              "deliver": {"type": "array", "items": dict(_S, description="folder, telegram, whatsapp, mail or drive")},
+                              "chat": _S, "tg_chat": _S, "mail_to": _S}}}, "write": True},
+    "schedule_job_delete": {"description": "Delete a scheduled job.", "schema": {"id": _S}, "write": True, "destructive": True},
+    "schedule_job_run": {"description": "Run a scheduled job now, including delivery as set on the job.", "schema": {"id": _S}, "write": True},
+    "delete_clips": {"description": "Delete clip files that are in the archive. Paths come from search_archive results.",
+                     "schema": {"paths": {"type": "array", "items": _S}}, "write": True, "destructive": True},
 }
 INSTRUCTIONS = ("NAB is a newspaper-clipping app for a press-release office. Use search_archive to find saved clips, daily_summary for "
                 "today's numbers and list_filters to see valid paper and category names. NAB must be open and signed in.")
@@ -64,7 +87,7 @@ def load_cfg():
     except Exception:
         c = {}
     return {"enabled": bool(c.get("enabled")), "reports": bool(c.get("reports")), "token": str(c.get("token") or ""),
-            "port": int(c.get("port") or PORT), "cloud": bool(c.get("cloud", True))}
+            "port": int(c.get("port") or PORT), "cloud": bool(c.get("cloud", True)), "write": bool(c.get("write"))}
 
 
 def save_cfg(c):
@@ -94,7 +117,7 @@ def tool_list(reports=True):
             continue
         out.append({"name": n, "description": t["description"],
                     "inputSchema": {"type": "object", "properties": t["schema"]},
-                    "annotations": {"readOnlyHint": not t["write"], "destructiveHint": False, "openWorldHint": False}})
+                    "annotations": {"readOnlyHint": not t["write"], "destructiveHint": bool(t.get("destructive")), "openWorldHint": False}})
     return out
 
 
@@ -250,7 +273,7 @@ class McpServer:
 
 # --------------------------------------------------------------------------------------------------- online connector worker
 class CloudWorker:
-    """Claude (claude.ai) -> cloud bot -> this PC. We long-poll the bot for jobs, run the read-only tool on the local archive
+    """Claude / Muse -> cloud bot -> this PC. We long-poll the bot for jobs, run the tool on the local archive
     and send the answer back. Outbound only: nothing on this PC listens. Switch: Settings > Claude (on by default)."""
 
     def __init__(self, engine):
@@ -267,13 +290,16 @@ class CloudWorker:
     def _run(self, job):
         name = job.get("tool")
         t = TOOLS.get(name)
-        if not t or t["write"]:
+        if not t:
             return {"error": "tool not allowed: " + str(name)}
+        if t["write"] and not load_cfg()["write"]:
+            return {"error": "write access is off on this PC. In NAB open Settings > Claude and turn on write access."}
         import nab_agent
         if self.agent is None:
             self.agent = nab_agent.Agent(self.engine, None, None)
         try:
-            r = self.agent.run_tool(name, job.get("args") if isinstance(job.get("args"), dict) else {})
+            args = job.get("args") if isinstance(job.get("args"), dict) else {}
+            r = self.agent.do_write(name, args) if t["write"] else self.agent.run_tool(name, args)
         except Exception as e:
             logging.exception("claude job " + str(name))
             return {"error": str(e)[:160]}
