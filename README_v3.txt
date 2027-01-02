@@ -1,3 +1,6 @@
+v3.1.6
+- PDF Maker sidebar cleaned: one panel, no duplicate rail, flat warm glass
+
 v3.1.5
   * Sidebar rail cleaned up: one consistent line-icon set (no emoji/glyph mix), aligned 20px icons with 10px labels, uniform item height, one quiet active pill with orange icon, Settings separated by a hairline. Removed glass circles around icons, hover spin/scale and dock swell.
 

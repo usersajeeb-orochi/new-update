@@ -71,7 +71,7 @@ try:
 except ImportError:
     HAS_WIN32 = False
 
-APP_VERSION = "3.1.5"
+APP_VERSION = "3.1.6"
 LOGO_FOLDER_NAME = "Logos"
 BG_FILE_NAME = "canvas_bg.png"
 BG_OPACITY = 0.4
@@ -130,7 +130,7 @@ def decompress_img(c_img):
 # FIX 6: Cross-platform folder opener
 def strip_emoji_prefix(name):
     """Paper names in the SOURCE dropdown are displayed as "EMOJI Name"
-    for readability (e.g. "📰 New Age", from the default list in
+    for readability (e.g. " New Age", from the default list in
     NewsClipper.load_sources). That emoji must never end up in a saved
     filename or a Logos/*.png lookup, so this strips a LEADING run of
     emoji/symbol characters (and any space right after them) and leaves
