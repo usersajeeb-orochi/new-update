@@ -27,18 +27,20 @@ def test_v240_embedded():
     assert t.api_about({})["ok"] if "ok" in t.api_about({}) else True
 
 def test_plan_and_render(day):
-    cfg = P.load_config()
+    import copy
+    cfg = copy.deepcopy(P.DEFAULT_CONFIG)
     tasks = P.build_tasks(day, cfg)
     assert tasks
-    names = [t["name"] if isinstance(t, dict) else t[0] for t in tasks]
+    # task = (files, out_path, compress, smart, quality)
+    names = [os.path.basename(t[1]) for t in tasks]
     assert any("Bank" in n for n in names)
 
 def test_duplicates_blur(day):
-    cfg = P.load_config(); tasks = P.build_tasks(day, cfg)
+    import copy
+    cfg = copy.deepcopy(P.DEFAULT_CONFIG); tasks = P.build_tasks(day, cfg)
     entries = []
     for t in tasks:
-        files = t["files"] if isinstance(t, dict) else t[2]
-        for f in files: entries.append({"path": f, "rel": os.path.relpath(f, day)})
+        for f in t[0]: entries.append({"path": f, "rel": os.path.relpath(f, day)})
     dups = P.find_duplicates(entries)
     assert isinstance(dups, (list, dict))
 
