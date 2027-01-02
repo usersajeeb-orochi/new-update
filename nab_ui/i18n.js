@@ -2,8 +2,7 @@
 window.I18N = {
   en: {
     commands:"Commands", nav_clip:"Clip", nav_tracker:"Tracker", nav_search:"Search", nav_subs:"Subs", nav_settings:"Settings",
-    saving_to:"Saving to", categories:"Categories", paste:"Paste", empty_title:"Copy a clip from the ePaper",
-    empty_sub:"It appears here by itself — or press Ctrl+V", apply_crop:"Apply suggested crop", layers:"Layers", adjust:"Image",
+    saving_to:"Saving to", categories:"Categories", paste:"Paste", apply_crop:"Apply suggested crop", layers:"Layers", adjust:"Image",
     header_h:"Header", show_header:"Show Page / Pos / Date line", logo_size:"Logo size", text_size:"Text size", quality:"Quality",
     auto_snatch:"Auto-grab copied images", auto_polish:"Auto polish on paste", pick_cat:"Pick a category", save:"Save",
     recent:"Recent saves", clips:"clips", saved:"saved", ready:"READY", undo:"Undo", saved_to:"Saved →",
@@ -17,8 +16,7 @@ window.I18N = {
   },
   bn: {
     commands:"কমান্ড", nav_clip:"ক্লিপ", nav_tracker:"ট্র্যাকার", nav_search:"সার্চ", nav_subs:"সাবস্ক্রিপশন", nav_settings:"সেটিংস",
-    saving_to:"সেভ হবে", categories:"ক্যাটাগরি", paste:"পেস্ট", empty_title:"ই-পেপার থেকে ক্লিপ কপি করুন",
-    empty_sub:"এটি নিজে থেকেই এখানে আসবে — অথবা Ctrl+V চাপুন", apply_crop:"প্রস্তাবিত ক্রপ প্রয়োগ করুন", layers:"লেয়ার", adjust:"ছবি",
+    saving_to:"সেভ হবে", categories:"ক্যাটাগরি", paste:"পেস্ট", apply_crop:"প্রস্তাবিত ক্রপ প্রয়োগ করুন", layers:"লেয়ার", adjust:"ছবি",
     header_h:"হেডার", show_header:"পেজ / পজিশন / তারিখ লাইন দেখান", logo_size:"লোগোর আকার", text_size:"লেখার আকার", quality:"কোয়ালিটি",
     auto_snatch:"কপি করা ছবি নিজে থেকে নিন", auto_polish:"পেস্টে অটো পলিশ", pick_cat:"ক্যাটাগরি বাছুন", save:"সেভ",
     recent:"সাম্প্রতিক সেভ", clips:"ক্লিপ", saved:"সেভ হয়েছে", ready:"প্রস্তুত", undo:"আনডু", saved_to:"সেভ হয়েছে →",

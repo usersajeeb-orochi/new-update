@@ -1,3 +1,6 @@
+v3.1.11
+  * Canvas empty state cleaned: instruction text removed, only a subtle icon remains.
+
 v3.1.10
   * Tab buttons fixed: no tan left. Every tab/button type (toolbar tools, Photoshop tabs, tracker tabs, PR/Hunter tabs, settings, chips, PDF tab Reorder/Settings tabs) now uses the glass/neumorphism style — segmented inset track with raised active thumb, flat toolbar tools inset when active, neu raised buttons. PDF tab tan field removed so its glass tabs no longer show tan. Same layout.
 
