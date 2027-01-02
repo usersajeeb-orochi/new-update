@@ -794,6 +794,103 @@ class Document:
         with self.lock:
             return self._paint(lid, shape, tuple(color))
 
+    def op_paint(self, lid, shape, color, alpha=255):
+        """Brush tool: paint foreground colour along a stroke/shape."""
+        with self.lock:
+            return self._paint(lid, shape, tuple(color), int(alpha))
+
+    def op_heal(self, lid, shape):
+        """Spot-healing brush: inpaint the stroked area from its surroundings
+        (OpenCV Telea); falls back to a strong blur of the surroundings."""
+        with self.lock:
+            l, img = self._layer_edit(lid)
+            if not shape_is_big_enough(shape, img.size, 1):
+                return False
+            self.checkpoint()
+            mask = make_mask(img.size, shape)
+            try:
+                import cv2, numpy as np
+                arr = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+                out = cv2.inpaint(arr, np.array(mask), 6, cv2.INPAINT_TELEA)
+                l.set_img(Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB)))
+            except Exception:
+                blurred = img.filter(ImageFilter.GaussianBlur(8))
+                l.set_img(Image.composite(blurred, img, mask))
+            self.touch()
+            return True
+
+    def op_bucket(self, lid, x, y, color, tol=32):
+        """Paint bucket: flood-fill the similar-colour region under (x, y)."""
+        with self.lock:
+            l, img = self._layer_edit(lid)
+            x = max(0, min(img.width - 1, int(x))); y = max(0, min(img.height - 1, int(y)))
+            self.checkpoint()
+            try:
+                import cv2, numpy as np
+                arr = np.array(img)
+                h, w = arr.shape[:2]
+                mask = np.zeros((h + 2, w + 2), np.uint8)
+                t = int(max(0, min(120, tol)))
+                cv2.floodFill(arr, mask, (x, y), tuple(int(c) for c in color), (t,) * 3, (t,) * 3, 4)
+                l.set_img(Image.fromarray(arr))
+            except Exception:
+                ImageDraw.floodfill(img, (x, y), tuple(color), thresh=int(tol) * 3)
+                l.set_img(img)
+            self.touch()
+            return True
+
+    def op_gradient(self, lid, x1, y1, x2, y2, color1, color2, shape=None):
+        """Linear gradient drag (fg -> bg), optionally clipped to a selection."""
+        with self.lock:
+            l, img = self._layer_edit(lid)
+            self.checkpoint()
+            import math
+            w, h = img.size
+            dx, dy = float(x2) - float(x1), float(y2) - float(y1)
+            length = max(1.0, dx * dx + dy * dy)
+            small_w, small_h = max(2, w // 4), max(2, h // 4)
+            grad = Image.new("RGB", (small_w, small_h))
+            px = grad.load()
+            c1 = tuple(int(c) for c in color1); c2 = tuple(int(c) for c in color2)
+            for j in range(small_h):
+                for i in range(small_w):
+                    X, Y = i * w / small_w, j * h / small_h
+                    t = ((X - x1) * dx + (Y - y1) * dy) / length
+                    t = max(0.0, min(1.0, t))
+                    px[i, j] = tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3))
+            grad = grad.resize((w, h), Image.Resampling.BILINEAR)
+            if shape:
+                l.set_img(Image.composite(grad, img, make_mask(img.size, shape)))
+            else:
+                l.set_img(grad)
+            self.touch()
+            return True
+
+    def op_shape(self, lid, kind, x1, y1, x2, y2, color, width=4):
+        """Shape tools: filled rectangle / ellipse, or a straight line."""
+        with self.lock:
+            l, img = self._layer_edit(lid)
+            self.checkpoint()
+            d = ImageDraw.Draw(img)
+            box = [min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)]
+            col = tuple(int(c) for c in color)
+            if kind == "ellipse":
+                d.ellipse(box, fill=col)
+            elif kind == "line":
+                d.line([x1, y1, x2, y2], fill=col, width=max(1, int(width)))
+            else:
+                d.rectangle(box, fill=col)
+            l.set_img(img)
+            self.touch()
+            return True
+
+    def op_pick(self, lid, x, y):
+        """Eyedropper: colour under (x, y) in layer pixels."""
+        with self.lock:
+            l = self.get(lid)
+            x = max(0, min(l.img.width - 1, int(x))); y = max(0, min(l.img.height - 1, int(y)))
+            return l.img.convert("RGB").getpixel((x, y))
+
     def op_copy(self, lid, shape):
         """Selection → internal clipboard (RGBA, transparent outside the shape)."""
         with self.lock:
@@ -948,6 +1045,15 @@ class Document:
                 out = ImageOps.mirror(src) if kw.get("axis", "h") == "h" else ImageOps.flip(src)
             elif name == "grayscale":
                 out = ImageOps.grayscale(src).convert("RGB")
+            elif name == "blur":
+                out = src.filter(ImageFilter.GaussianBlur(float(kw.get("radius", 3))))
+            elif name == "saturation":
+                out = ImageEnhance.Color(src).enhance(float(kw.get("factor", 1.4)))
+            elif name == "hue":
+                hsv = src.convert("HSV"); hh, ss, vv = hsv.split()
+                shift = int(kw.get("shift", 30)) % 256
+                hh = hh.point(lambda v, s2=shift: (v + s2) % 256)
+                out = Image.merge("HSV", (hh, ss, vv)).convert("RGB")
             elif name == "invert":
                 out = ImageOps.invert(src)
             elif name == "autocontrast":

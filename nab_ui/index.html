@@ -111,10 +111,25 @@
         <button class="tb" data-tool="lasso" title="Free-hand select (L)">➰</button>
         <button class="tb" data-tool="wand" title="Magic wand (W) — click a colour area. Shift = wider">🪄</button>
         <button class="tb" id="invSelBtn" title="Invert selection (Ctrl+Shift+I)">⇋</button>
+        <button class="tb" data-tool="polylasso" title="Polygonal lasso (Shift+L) — click points, double-click / Enter to close">⬠</button>
         <button class="tb" data-tool="move" title="Move / resize layer · or the selection (V)">✥</button>
-        <button class="tb" data-tool="brush" title="Eraser brush (B)">🧽</button>
+        <button class="tb" data-tool="hand" title="Hand — drag to pan (H, or hold Space)">✋</button>
+        <button class="tb" data-tool="zoom" title="Zoom (Z) — click in, Alt+click out">🔍</button>
+        <span class="sep"></span>
+        <button class="tb" data-tool="paint" title="Brush — paint foreground colour (B). [ ] size">🖌</button>
+        <button class="tb" data-tool="brush" title="Eraser brush (E). [ ] size">🧽</button>
         <button class="tb" data-tool="clone" title="Clone stamp (S) — Alt+click the spot to copy from, then paint over what to hide">⎘</button>
+        <button class="tb" data-tool="heal" title="Spot healing brush (J) — paint over a blemish, it fills from around it">🩹</button>
+        <button class="tb" data-tool="bucket" title="Paint bucket (G) — click an area to fill it. Shift = wider">🪣</button>
+        <button class="tb" data-tool="gradient" title="Gradient (Shift+G) — drag foreground to background colour">🌈</button>
+        <button class="tb" data-tool="eyedropper" title="Eyedropper (I) — click to pick the colour">💧</button>
+        <span class="sep"></span>
+        <button class="tb" data-tool="shape-rect" title="Rectangle shape (U) — drag to draw filled">⬛</button>
+        <button class="tb" data-tool="shape-ellipse" title="Ellipse shape (Shift+U) — drag to draw filled">⚫</button>
+        <button class="tb" data-tool="shape-line" title="Line shape — drag a straight line">╱</button>
+        <button class="tb" data-tool="pen" title="Pen / path (Shift+P) — click points, Enter draws the path, Esc cancels">🖋</button>
         <button class="tb" data-tool="text" title="Text (T)">T</button>
+        <span class="fgwrap" title="Foreground / background colour (X swaps)"><input type="color" id="fgColor" value="#d32f2f"><input type="color" id="bgColor" value="#ffffff"></span>
         <span class="sep"></span>
         <button class="tb act" data-act="crop" title="Crop to selection (C)">⛶</button>
         <button class="tb act" data-act="erase" title="Erase to white (E / Del)">▢</button>
@@ -176,6 +191,12 @@
           <button class="b" data-f="rotate">Rotate</button>
           <button class="b" data-f="autocontrast">Auto contrast</button>
           <button class="b" data-f="grayscale">B/W</button>
+          <button class="b" data-f="invert">Invert</button>
+          <button class="b" data-f="blur">Blur</button>
+          <button class="b" data-f="saturation">Saturation +</button>
+          <button class="b" data-f="hue">Hue shift</button>
+          <button class="b" id="flipHBtn">Flip ↔</button>
+          <button class="b" id="flipVBtn">Flip ↕</button>
           <button class="b" id="levelsBtn" title="Brightness / contrast / gamma">Levels</button>
           <button class="b" data-f="deskew" title="Straighten a tilted scan (finds the tilt by itself)">Straighten</button>
           <button class="b" id="cuSave" title="Remember the selected rectangle as 'always erase' for this paper (e.g. a fixed ad strip)">Remember area</button>

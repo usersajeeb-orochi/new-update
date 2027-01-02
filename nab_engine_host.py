@@ -131,6 +131,21 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 import io as _io
                 rgba = Image.open(_io.BytesIO(base64.b64decode(png)))
                 ok = d.op_stamp(layer_id, kw.get("x", 0), kw.get("y", 0), rgba)
+            elif op == "paint":
+                ok = d.op_paint(layer_id, shape, tuple(kw.get("color", (0, 0, 0))), int(kw.get("alpha", 255)))
+            elif op == "heal":
+                ok = d.op_heal(layer_id, shape)
+            elif op == "bucket":
+                ok = d.op_bucket(layer_id, kw.get("x", 0), kw.get("y", 0), tuple(kw.get("color", (0, 0, 0))), int(kw.get("tol", 32)))
+            elif op == "gradient":
+                ok = d.op_gradient(layer_id, kw.get("x1", 0), kw.get("y1", 0), kw.get("x2", 0), kw.get("y2", 0),
+                                   tuple(kw.get("color1", (0, 0, 0))), tuple(kw.get("color2", (255, 255, 255))), shape)
+            elif op == "shape":
+                ok = d.op_shape(layer_id, kw.get("kind", "rect"), kw.get("x1", 0), kw.get("y1", 0),
+                                kw.get("x2", 0), kw.get("y2", 0), tuple(kw.get("color", (0, 0, 0))), int(kw.get("width", 4)))
+            elif op == "pick":
+                r, g, b = d.op_pick(layer_id, kw.get("x", 0), kw.get("y", 0))
+                return {"ok": True, "color": [r, g, b], "hex": "#%02x%02x%02x" % (r, g, b)}
             elif op == "resize":
                 ok = d.op_resize_layer(layer_id, kw.get("factor", 1.0))
             else:

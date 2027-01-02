@@ -13,7 +13,7 @@
     V: { z: 1, cx: .5, cy: .5 },
     sw: 0, sh: 0, tx: 0, ty: 0,
     drag: null, space: false, suggest: null, _autoCrop: new Set(),
-    brush: 26, textColor: "#d32f2f",
+    brush: 26, textColor: "#d32f2f", fg: "#d32f2f", bg: "#ffffff", pen: null, poly: null,
     pendingFetch: 0,
   };
   window.CLIP = S;
@@ -289,8 +289,11 @@
       }
     }
     if (dr && dr.kind === "draw" && dr.shape) { const it = itemFor(dr.layer); if (it) strokeShape(it, dr.shape); }
+    if (S.pen && S.pen.pts.length) { ctx.strokeStyle = S.fg; ctx.lineWidth = 2; ctx.beginPath(); S.pen.pts.forEach((p, i) => { const [x, y] = fromLayer(S.pen.it, p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); ctx.fillStyle = "#fff"; ctx.fillRect(x - 3, y - 3, 6, 6); }); ctx.stroke(); }
+    if (S.poly && S.poly.pts.length) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); S.poly.pts.forEach((p, i) => { const [x, y] = fromLayer(S.poly.it, p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); }
+    if (dr && (dr.kind === "shape" || dr.kind === "gradient")) { const [a, b] = fromLayer(dr.it, dr.x1, dr.y1), [c2, e2] = fromLayer(dr.it, dr.x2, dr.y2); ctx.strokeStyle = S.fg; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); if (dr.shapeKind === "ellipse") { ctx.beginPath(); ctx.ellipse((a + c2) / 2, (b + e2) / 2, Math.abs(c2 - a) / 2, Math.abs(e2 - b) / 2, 0, 0, Math.PI * 2); ctx.stroke(); } else if (dr.kind === "gradient" || dr.shapeKind === "line") { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, e2); ctx.stroke(); } else ctx.strokeRect(Math.min(a, c2), Math.min(b, e2), Math.abs(c2 - a), Math.abs(e2 - b)); ctx.setLineDash([]); }
     if (dr && dr.kind === "brush") {
-      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = dr.clone ? "rgba(80,160,255,.5)" : "rgba(255,80,80,.55)"; ctx.lineWidth = S.brush; ctx.beginPath();
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = dr.clone ? "rgba(80,160,255,.5)" : dr.mode === "paint" ? S.fg : dr.mode === "heal" ? "rgba(80,220,160,.55)" : "rgba(255,80,80,.55)"; ctx.lineWidth = S.brush; ctx.beginPath();
       dr.view.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
     }
   }
@@ -327,6 +330,8 @@
     stage.classList.add("stage", "t-" + t); stage.classList.toggle("pan", !!S.space);
     drawOv(); commitText();
   }
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  function syncColors() { const f = $("#fgColor"), b = $("#bgColor"); if (f) f.value = S.fg; if (b) b.value = S.bg; S.textColor = S.fg; }
   function evPos(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function inSel(x, y) {
     if (!S.sel) return false; const it = itemFor(S.sel.layer); if (!it) return false;
@@ -395,13 +400,21 @@
     }
     S.active = it.id; renderLayers();
     if (S.tool === "wand") { const [wx, wy] = toLayer(it, x, y); api("wand", { layer: it.id, x: wx, y: wy, tol: e.shiftKey ? 60 : 28 }).then(r => { if (r.ok) { S.sel = { layer: r.layer, shape: r.shape }; drawOv(); } else toast(r.error || "Nothing selected", "warn", 1600); }); return; }
+    if (S.tool === "hand") { S.drag = { kind: "pan", x, y, cx: S.V.cx, cy: S.V.cy }; return; }
+    if (S.tool === "zoom") { const f = e.altKey ? 1 / 1.5 : 1.5, s0 = scale(), px = (x - S.tx) / s0, py = (y - S.ty) / s0; S.V.z = Math.max(0.2, Math.min(12, S.V.z * f)); const s1 = scale(); S.V.cx = (px - (x - S.sw / 2) / s1) / S.P.w; S.V.cy = (py - (y - S.sh / 2) / s1) / S.P.h; applyView(); hiresSoon(); return; }
+    if (S.tool === "eyedropper") { const [lx, ly] = toLayer(it, x, y); api("edit", { op: "pick", layer: it.id, x: lx, y: ly }).then(r => { if (r.ok) { S.fg = r.hex; syncColors(); toast("Colour " + r.hex, "", 1200); } }); return; }
+    if (S.tool === "bucket") { const [lx, ly] = toLayer(it, x, y); doEdit("bucket", { layer: it.id, x: lx, y: ly, color: hexRgb(S.fg), tol: e.shiftKey ? 60 : 32 }); return; }
+    if (S.tool === "gradient") { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "gradient", layer: it.id, it, x1: lx, y1: ly, x2: lx, y2: ly, view: [[x, y], [x, y]] }; return; }
+    if (S.tool.startsWith("shape-")) { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "shape", shapeKind: S.tool.slice(6), layer: it.id, it, x1: lx, y1: ly, x2: lx, y2: ly }; return; }
+    if (S.tool === "pen") { const [lx, ly] = toLayer(it, x, y); if (!S.pen || S.pen.layer !== it.id) S.pen = { layer: it.id, it, pts: [] }; S.pen.pts.push([lx, ly]); drawOv(); toast("Pen: " + S.pen.pts.length + " points — Enter draws, Esc cancels", "", 900); return; }
+    if (S.tool === "polylasso") { const [lx, ly] = toLayer(it, x, y); if (!S.poly || S.poly.layer !== it.id) S.poly = { layer: it.id, it, pts: [] }; S.poly.pts.push([lx, ly]); drawOv(); return; }
     if (S.tool === "clone") {
       const [lx, ly] = toLayer(it, x, y);
       if (e.altKey) { S.cloneSrc = { layer: it.id, x: lx, y: ly }; toast("Source set — now paint where you want to copy to", "", 1800); return; }
       if (!S.cloneSrc || S.cloneSrc.layer !== it.id) { toast("Alt+click first to pick the spot to copy FROM", "warn", 2500); return; }
       S.drag = { kind: "brush", clone: { dx: S.cloneSrc.x - lx, dy: S.cloneSrc.y - ly }, layer: it.id, view: [[x, y]], pts: [[lx, ly]], it }; return;
     }
-    if (S.tool === "brush") { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "brush", layer: it.id, view: [[x, y]], pts: [[lx, ly]], it }; return; }
+    if (S.tool === "brush" || S.tool === "paint" || S.tool === "heal") { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "brush", mode: S.tool, layer: it.id, view: [[x, y]], pts: [[lx, ly]], it }; return; }
     // Photoshop rules: Shift = add to the selection, Alt = subtract from it, neither = start a new one
     const mode = S.sel && S.sel.layer === it.id ? (e.altKey ? "sub" : e.shiftKey ? "add" : "new") : "new";
     if (mode === "new") S.sel = null;
@@ -427,6 +440,7 @@
     if (d.kind === "sugg") { const it = itemFor(S.suggest.layer), [lx, ly] = toLayer(it, x, y), r = S.suggest.rect; if (d.h.includes("w")) r[0] = Math.min(lx, r[2] - 20); if (d.h.includes("e")) r[2] = Math.max(lx, r[0] + 20); if (d.h.includes("n")) r[1] = Math.min(ly, r[3] - 20); if (d.h.includes("s")) r[3] = Math.max(ly, r[1] + 20); drawOv(); return; }
     if (d.kind === "draw") { d.last = [x, y]; d.shiftNow = e.shiftKey; growShape(d); drawOv(); return; }
     if (d.kind === "brush") { const [lx, ly] = toLayer(d.it, x, y); d.view.push([x, y]); d.pts.push([lx, ly]); drawOv(); return; }
+    if (d.kind === "gradient" || d.kind === "shape") { const [lx, ly] = toLayer(d.it, x, y); d.x2 = lx; d.y2 = ly; if (d.view) d.view[1] = [x, y]; drawOv(); return; }
     if (d.kind === "move") {
       const it = itemFor(S.sel.layer), k = scale();
       if (d.mode === "drag") { d.dx = (x - d.x) / k * it.sx; d.dy = (y - d.y) / k * it.sy; }
@@ -457,7 +471,13 @@
       else S.sel = { layer: d.layer, shape: sh };
       drawOv(); return;
     }
-    if (d.kind === "brush") { if (d.pts.length) await doEdit(d.clone ? "clone" : "erase", { layer: d.layer, ...(d.clone || {}), shape: { type: "stroke", points: d.pts, width: S.brush / scale() * d.it.sx } }); return; }
+    if (d.kind === "brush") { if (d.pts.length) { const sh = { type: "stroke", points: d.pts, width: S.brush / scale() * d.it.sx };
+      if (d.clone) await doEdit("clone", { layer: d.layer, ...d.clone, shape: sh });
+      else if (d.mode === "paint") await doEdit("paint", { layer: d.layer, shape: sh, color: hexRgb(S.fg) });
+      else if (d.mode === "heal") await doEdit("heal", { layer: d.layer, shape: sh });
+      else await doEdit("erase", { layer: d.layer, shape: sh }); } return; }
+    if (d.kind === "gradient") { await doEdit("gradient", { layer: d.layer, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, color1: hexRgb(S.fg), color2: hexRgb(S.bg), shape: S.sel && S.sel.layer === d.layer ? S.sel.shape : undefined }); return; }
+    if (d.kind === "shape") { await doEdit("shape", { layer: d.layer, kind: d.shapeKind, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, color: hexRgb(S.fg), width: Math.max(2, S.brush / 4) }); return; }
     if (d.kind === "move") {
       if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && Math.abs(d.scale - 1) < 0.01) { drawOv(); return; }
       const sel = S.sel; S.sel = null;
@@ -475,7 +495,9 @@
     const s0 = scale(), px = (x - S.tx) / s0, py = (y - S.ty) / s0; S.V.z = nz; const s1 = scale();
     S.V.cx = (px - (x - S.sw / 2) / s1) / S.P.w; S.V.cy = (py - (y - S.sh / 2) / s1) / S.P.h; applyView(); hiresSoon();
   }, { passive: false });
-  stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner")) return; S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
+  stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner")) return; if (S.tool === "polylasso" && S.poly) return closePoly(); if (S.tool === "pen" && S.pen) return closePen(); S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
+  function closePoly() { if (S.poly && S.poly.pts.length >= 3) { S.sel = { layer: S.poly.layer, shape: { type: "poly", points: S.poly.pts } }; } S.poly = null; drawOv(); }
+  async function closePen() { const pen = S.pen; S.pen = null; if (pen && pen.pts.length >= 2) await doEdit("paint", { layer: pen.layer, shape: { type: "stroke", points: pen.pts, width: Math.max(2, S.brush / 3) }, color: hexRgb(S.fg) }); else drawOv(); }
   window.addEventListener("resize", debounce(() => { measure(); applyView(); hiresSoon(); }, 100));
 
   // ───────────────────────── edits ─────────────────────────
@@ -727,7 +749,7 @@
   async function undoSave() { const r = await api("undo_save"); if (r.ok) toast("Save undone", "ok", 1800); else toast(r.error || "Can't undo", "warn", 2000); }
 
   // ───────────────────────── keyboard ─────────────────────────
-  const KEYTOOL = { m: "marquee", w: "wand", l: "lasso", v: "move", b: "brush", s: "clone", t: "text" };
+  const KEYTOOL = { m: "marquee", w: "wand", l: "lasso", v: "move", b: "paint", e: "brush", s: "clone", t: "text", j: "heal", g: "bucket", i: "eyedropper", z: "zoom", h: "hand", u: "shape-rect" };
 
   // ───────── Photoshop mode: tabs (one canvas per image), Ctrl+S / Ctrl+Shift+S / Ctrl+E ─────────
   S.ps = { on: false, cur: 0, docs: [] };
@@ -844,7 +866,7 @@
     if (M("delete")) { e.preventDefault(); if (S.sel) return applyAct("erase"); return layerCmd("undo"); }   // same as the old "smart delete"
     if (ctrl || e.altKey) return;
     if (k === "Enter" && S.suggest && !S.sel) { e.preventDefault(); return applySuggest(); }
-    if (k === "Escape") { if (S.sel) deselect(); else if (S.suggest) { S.suggest = null; $("#suggest").classList.add("hidden"); drawOv(); } else if (S.armed.length) { disarm(); } return; }
+    if (k === "Escape") { if (S.pen || S.poly) { S.pen = S.poly = null; drawOv(); } else if (S.sel) deselect(); else if (S.suggest) { S.suggest = null; $("#suggest").classList.add("hidden"); drawOv(); } else if (S.armed.length) { disarm(); } return; }
     if (M("tool_crop")) { e.preventDefault(); return applyAct("crop"); }
     if (M("tool_erase")) { e.preventDefault(); return applyAct("erase"); }
     if (M("tool_highlight")) { e.preventDefault(); return applyAct("highlight"); }
@@ -852,6 +874,13 @@
     if (k === "[") { S.brush = Math.max(4, S.brush - 4); toast("Brush " + S.brush, "", 700); return; }
     if (k === "]") { S.brush = Math.min(160, S.brush + 4); toast("Brush " + S.brush, "", 700); return; }
     if (e.shiftKey && k.toLowerCase() === "m") { setTool("ellipse"); return; }
+    if (e.shiftKey && k.toLowerCase() === "l") { setTool("polylasso"); return; }
+    if (e.shiftKey && k.toLowerCase() === "g") { setTool("gradient"); return; }
+    if (e.shiftKey && k.toLowerCase() === "u") { setTool("shape-ellipse"); return; }
+    if (e.shiftKey && k.toLowerCase() === "p") { setTool("pen"); return; }
+    if (k.toLowerCase() === "x" && !e.shiftKey) { const t2 = S.fg; S.fg = S.bg; S.bg = t2; syncColors(); toast("Colours swapped", "", 800); return; }
+    if (k === "Enter" && S.tool === "pen" && S.pen) { e.preventDefault(); return closePen(); }
+    if (k === "Enter" && S.tool === "polylasso" && S.poly) { e.preventDefault(); return closePoly(); }
     const lk = k.toLowerCase(); if (KEYTOOL[lk] && !e.shiftKey) { e.preventDefault(); setTool(KEYTOOL[lk]); return; }
     if (lk === "p") { e.preventDefault(); MAIN.paperMenu(); return; }
     if (k === "/") { e.preventDefault(); MAIN.cmdk(); return; }
@@ -860,6 +889,12 @@
 
   // ───────────────────────── toolbar wiring ─────────────────────────
   $$("#toolbar .tb[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  const fgIn = $("#fgColor"), bgIn = $("#bgColor");
+  if (fgIn) fgIn.oninput = () => { S.fg = fgIn.value; S.textColor = S.fg; };
+  if (bgIn) bgIn.oninput = () => { S.bg = bgIn.value; };
+  syncColors();
+  $("#flipHBtn") && ($("#flipHBtn").onclick = () => filter("flip", { axis: "h", layer: S.active }));
+  $("#flipVBtn") && ($("#flipVBtn").onclick = () => filter("flip", { axis: "v", layer: S.active }));
   $$("#toolbar .tb[data-act]").forEach(b => b.onclick = () => applyAct(b.dataset.act));
   $("#undoBtn").onclick = () => layerCmd("undo"); $("#redoBtn").onclick = () => layerCmd("redo");
   $("#rulerBtn").onclick = toggleRulers;
