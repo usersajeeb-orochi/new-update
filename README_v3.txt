@@ -1,3 +1,6 @@
+v3.1.9
+  * New look, same layout (owner pick: sidebar button style 10 "Segmented Track"): sidebar only is glassmorphism — 80% transparent floating glass rail, blur, inset track with a sliding glass thumb on the active tab. Rest of the app is neumorphism + minimalism: same-colour surface, soft dual shadows, inset pressed/selected, Manrope + IBM Plex Mono fonts bundled. No emoji, no orange, no rainbow/gradient field, plain NAB wordmark. Slow-PC/quiet mode flattens blur and shadows.
+
 v3.1.8
   * PDF Maker: five small sidebar footer buttons (theme, accent, sound, command palette, About) moved into Settings > Appearance.
 

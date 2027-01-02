@@ -321,9 +321,19 @@
   M.show = function (v) {
     M.view = v; $$(".view").forEach(n => n.classList.add("hidden")); $("#view-" + v).classList.remove("hidden");
     $$("#rail .rb[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+    moveRailThumb();
     $("#dock").classList.toggle("hidden", v !== "clip"); if (v === "clip") setTimeout(() => CLIPUI.onShow(), 0); if (v === "settings") SETTINGS.render();
     if (window.TOOLS && TOOLS[v]) { const T = TOOLS[v]; if (!T._m) { T._m = true; T.mount($("#view-" + v)); } T.show && T.show(); }
   };
+  // segmented-track thumb: slides to the active rail item's icon
+  function moveRailThumb() {
+    const t = $("#railThumb"), b = $("#rail .rb.active"), rail = $("#rail");
+    if (!t || !b || !rail) return;
+    const y = b.offsetTop + (b.querySelector(".ric") ? b.querySelector(".ric").offsetTop + 10 : 21) - 21;
+    t.style.transform = "translate(-50%," + y + "px)";
+  }
+  window.addEventListener("resize", moveRailThumb);
+  requestAnimationFrame(moveRailThumb);
   $$("#rail .rb[data-view]").forEach(b => b.onclick = () => M.show(b.dataset.view));
   $$("#rail .rb[data-tool]").forEach(b => b.onclick = async () => { const r = await api("launch_tool", { name: b.dataset.tool }); if (!r.ok) toast(r.error || "Could not open", "error", 3000); else toast("Opening " + b.title + "…", "", 1500); });
 
