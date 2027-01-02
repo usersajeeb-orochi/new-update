@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>News Automation Bot</title>
 <style>
-:root{--bg:#e7eaef;--surf:#e7eaef;--surf2:#e7eaef;--line:rgba(35,39,47,.10);--txt:#23272f;--dim:#68707d;--acc:#0f766e;--acc2:#0b5f58;--accrgb:15,118,110;
+:root{--bg:#0b0c13;--surf:#131521;--surf2:#1b1e2f;--line:#292d43;--txt:#f3f4fa;--dim:#9aa3b8;--acc:#2dd4bf;--acc2:#5eead4;--accrgb:45,212,191;
   --font:"Segoe UI Variable Text","Segoe UI","Nirmala UI",system-ui,sans-serif;--mono:Consolas,"Cascadia Mono",ui-monospace,monospace;--disp:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px var(--font);overflow:hidden}
@@ -10,17 +10,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px v
 /* first frame + no-WebGL fallback: a slow aurora made of three blurred blobs, so the window is never plain black */
 #fb{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(var(--accrgb),.16),transparent 62%),var(--bg)}
 #fb i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(70px);opacity:.38;background:var(--acc);animation:drift 9s ease-in-out infinite alternate}
-#fb i:nth-child(2){background:#c3c9d4;left:-10vmax;top:30%;animation-duration:11s;opacity:.28}
-#fb i:nth-child(3){background:#ffffff;right:-12vmax;top:-20%;animation-duration:13s;opacity:.25}
+#fb i:nth-child(2){background:#1d4ed8;left:-10vmax;top:30%;animation-duration:11s;opacity:.28}
+#fb i:nth-child(3){background:#0f766e;right:-12vmax;top:-20%;animation-duration:13s;opacity:.25}
 #fb i:nth-child(1){left:25%;top:20%}
 @keyframes drift{to{transform:translate(8vmax,-6vmax) scale(1.2)}}
 #stage.gl #fb{display:none}
 #logo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vmin,18px);z-index:6;pointer-events:none}
-#letters{display:flex;gap:2.5%;font:900 clamp(54px,15vmin,150px) var(--disp);letter-spacing:.05em;line-height:1;text-shadow:6px 6px 14px rgba(163,170,184,.65),-6px -6px 14px rgba(255,255,255,.9)}
+#letters{display:flex;gap:2.5%;font:900 clamp(54px,15vmin,150px) var(--disp);letter-spacing:.05em;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 28px rgba(var(--accrgb),.85),0 0 80px rgba(var(--accrgb),.45)}
 #letters span{display:block;color:var(--txt);opacity:0}
 #stage.nol #letters{display:none}
 #stage.nol #logo{justify-content:flex-start;padding-top:calc(50vh + 19vmin)}
-#title{font:700 clamp(11px,2.3vmin,18px) var(--disp);letter-spacing:.38em;color:var(--txt);text-align:center;min-height:1.4em;white-space:nowrap;opacity:0;text-shadow:none}
+#title{font:700 clamp(11px,2.3vmin,18px) var(--disp);letter-spacing:.38em;color:var(--txt);text-align:center;min-height:1.4em;white-space:nowrap;opacity:0;text-shadow:0 0 14px rgba(var(--accrgb),.8)}
 #prog{width:min(56vw,320px);height:3px;background:rgba(var(--accrgb),.2);position:relative;opacity:0;border-radius:3px;overflow:hidden}
 #prog i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--acc);box-shadow:0 0 12px var(--acc)}
 #boot{font:11px var(--mono);letter-spacing:.14em;color:var(--dim);min-height:1.2em;opacity:.0}
@@ -28,11 +28,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px v
 #hint{position:absolute;left:0;right:0;bottom:4vh;text-align:center;font:11px var(--mono);letter-spacing:.22em;color:var(--dim);opacity:0;pointer-events:none;z-index:8}
 </style>
 <script>
-/* theme tokens, same values as app.css */
-var THEMES={dark:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--line":"rgba(255,255,255,.09)","--txt":"#eceef2","--dim":"#a7adb8","--acc":"#45b8a6","--acc2":"#5cc7b5"},light:{},blue:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--line":"rgba(255,255,255,.09)","--txt":"#eceef2","--dim":"#a7adb8","--acc":"#5b9bd5","--acc2":"#7db3e0"},snow:{"--bg":"#e7eaef","--surf":"#e7eaef","--surf2":"#e7eaef","--line":"rgba(35,39,47,.10)","--txt":"#23272f","--dim":"#68707d","--acc":"#3d6fb4","--acc2":"#2f5a94"},shadow:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--line":"rgba(255,255,255,.09)","--txt":"#eceef2","--dim":"#a7adb8","--acc":"#b8a1ff","--acc2":"#c4b2ff"},neon:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--line":"rgba(255,255,255,.09)","--txt":"#eceef2","--dim":"#a7adb8","--acc":"#2ef2d0","--acc2":"#5ff5dc"},nebula:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--line":"rgba(255,255,255,.09)","--txt":"#eceef2","--dim":"#a7adb8","--acc":"#a78bfa","--acc2":"#bda6fb"}};
+/* the intro is a dark cinematic stage in every theme (the 3D scenes are additive light: on a light field they wash out to invisible); only the accent follows the app theme */
+var THEMES={dark:{},light:{"--acc":"#2dd4bf","--acc2":"#5eead4"},
+blue:{"--bg":"#0a1220","--surf":"#101b30","--surf2":"#18263f","--line":"#26385a","--txt":"#eef4ff","--dim":"#8fa6cc","--acc":"#4da3ff","--acc2":"#2f86e6"},
+snow:{"--acc":"#7db3e0","--acc2":"#5b9bd5"},
+shadow:{"--bg":"#0d0d10","--surf":"#17171c","--surf2":"#222229","--line":"#34343e","--txt":"#f1f1f4","--dim":"#9a9aa8","--acc":"#b8a1ff","--acc2":"#9a82e8"},
+neon:{"--bg":"#080912","--surf":"#0f1020","--surf2":"#181a33","--line":"#2b2f5c","--txt":"#f2f4ff","--dim":"#8e94c9","--acc":"#2ef2d0","--acc2":"#16c9ab"},
+nebula:{"--bg":"#100a1e","--surf":"#1a1230","--surf2":"#241a42","--line":"#352a5c","--txt":"#f2efff","--dim":"#a79cc9","--acc":"#a78bfa","--acc2":"#8b6ff0"}};
 (function(){var n=window.NAB_THEME||new URLSearchParams(location.search).get("theme")||"light",t=THEMES[n]||{},r=document.documentElement;
   for(var k in t)r.style.setProperty(k,t[k]);
-  var h=(t["--acc"]||"#5b8cff").replace("#","");if(h.length===3)h=h.split("").map(function(c){return c+c}).join("");
+  var h=(t["--acc"]||"#2dd4bf").replace("#","");if(h.length===3)h=h.split("").map(function(c){return c+c}).join("");
   r.style.setProperty("--accrgb",parseInt(h.slice(0,2),16)+","+parseInt(h.slice(2,4),16)+","+parseInt(h.slice(4,6),16))})();
 </script>
 </head><body>
@@ -116,7 +121,7 @@ var THEMES={dark:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--lin
     if(d.t==="app-ready"||d.t==="intro-ready")gotReady();
     else if(d.t==="intro-skip")skip();
     else if(d.t==="intro-sound")soundOn=!!d.on});
-  function skip(){if(done)return;skipped=true;clear();if(!started)start();showLogo();leave()}
+  function skip(){if(done)return;skipped=true;clear();if(!started)start(true);showLogo();leave()}
   /* host mode: this page is the first thing in the NAB window; the real app loads underneath in a frame */
   window.NABGO=function(url){
     if(appFrame)return true;hostMode=true;
@@ -124,7 +129,7 @@ var THEMES={dark:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--lin
     document.body.insertBefore(appFrame,document.body.firstChild);
     setTimeout(function(){if(!appReady)gotReady()},45000);   // never wait for ever
     return true};
-  window.NABSTART=function(){start()};
+  window.NABSTART=function(){start(true);return true};
   var an=null,bins=null,lvl=0;
   function getLevel(){if(!an)return 0;an.getByteFrequencyData(bins);var s=0,n=Math.min(24,bins.length);for(var i=0;i<n;i++)s+=bins[i];lvl+=(s/n/255-lvl)*.4;return lvl}
   function boot(){
@@ -136,12 +141,15 @@ var THEMES={dark:{"--bg":"#2b2e35","--surf":"#2b2e35","--surf2":"#2b2e35","--lin
   var t0=performance.now();
   var ran=false;
   function go(){if(ran)return;ran=true;t0=performance.now();run()}
-  function start(){if(started)return;started=true;t0=performance.now();if(soundOn)boot();if(embedded)post({t:"intro-loaded"});
+  var hostPage=window.NAB_DEFER!==undefined;   // top page of the NAB window (Python injected the settings): the launcher cover is still up, so hold the animation until NABSTART
+  function start(force){if(started)return;if(hostPage&&!force)return;started=true;t0=performance.now();if(soundOn)boot();if(embedded)post({t:"intro-loaded"});
     if(window.NAB_DEFER&&!window.NAB3D){window.NAB3DLOADED=function(){clearTimeout(w);go()};var w=setTimeout(go,2600)}else go();   // 3D bundle arrives just after the first paint; the aurora shows meanwhile
     setTimeout(function(){$("#hint").animate([{opacity:0},{opacity:.8}],{duration:600,fill:"forwards"})},1200)}
-  ["keydown","pointerdown"].forEach(function(ev){window.addEventListener(ev,function(){if(started&&performance.now()-t0>250)skip()},true)});
+  ["keydown","pointerdown"].forEach(function(ev){window.addEventListener(ev,function(){if((started||hostPage)&&performance.now()-t0>250)skip()},true)});
   var qs=new URLSearchParams(location.search);if(qs.get("s")==="0")soundOn=false;
-  // starts straight away (no blank wait); NABSTART() from Python is then a no-op
+  // embedded (iframe in the app page) starts straight away; the host page waits for NABSTART() from Python
+  // (sent once the launcher cover has faded, so the opening is not hidden behind it), with a fallback start
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(start,30)});else setTimeout(start,30);
+  if(hostPage)setTimeout(function(){start(true)},2600);   // Python never called: play anyway, never a stuck cover
 })();
 </script></body></html>

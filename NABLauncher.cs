@@ -45,6 +45,13 @@ namespace NabLauncher
             Rectangle wa = Screen.PrimaryScreen.Bounds; W = wa.Width; H = wa.Height;
             pos.x = wa.Left; pos.y = wa.Top;
             Bounds = new Rectangle(pos.x, pos.y, W, H);
+            try
+            {
+                System.Reflection.Assembly asm = System.Reflection.Assembly.GetExecutingAssembly();
+                using (Stream st = asm.GetManifestResourceStream("splash.png")) if (st != null) using (Bitmap tmp = new Bitmap(st)) art = new Bitmap(tmp);
+                using (Stream st = asm.GetManifestResourceStream("mascot.png")) if (st != null) using (Bitmap tmp = new Bitmap(st)) strip = new Bitmap(tmp);
+            }
+            catch { art = null; strip = null; }
             tick = new System.Windows.Forms.Timer(); tick.Interval = 33;
             tick.Tick += delegate
             {
@@ -64,15 +71,23 @@ namespace NabLauncher
 
         protected override void OnShown(EventArgs e) { base.OnShown(e); fade = 1; Present(); }
 
-        public static void DrawSpinner(Graphics g, float W, float H, float angle)
+        static GraphicsPath Rounded(float x, float y, float w, float h, float r)
+        {
+            GraphicsPath p = new GraphicsPath(); float d = r * 2;
+            p.AddArc(x, y, d, d, 180, 90); p.AddArc(x + w - d, y, d, d, 270, 90);
+            p.AddArc(x + w - d, y + h - d, d, d, 0, 90); p.AddArc(x, y + h - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
+
+        public static void DrawSpinner(Graphics g, float cx, float cy, float r, float angle)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            float u = Math.Min(W, H), cx = W * 0.5f, cy = H * 0.5f, r = u * 0.035f, pw = Math.Max(2f, u * 0.006f);
+            float pw = Math.Max(2f, r * 0.16f);
             RectangleF rc = new RectangleF(cx - r, cy - r, r * 2, r * 2);
-            using (Pen track = new Pen(Color.FromArgb(90, 91, 140, 255), pw)) g.DrawEllipse(track, rc);
-            using (Pen glow = new Pen(Color.FromArgb(70, 91, 140, 255), pw * 2.8f)) { glow.StartCap = LineCap.Round; glow.EndCap = LineCap.Round; g.DrawArc(glow, rc, angle, 100f); }
-            using (Pen arc = new Pen(Color.FromArgb(255, 150, 185, 255), pw)) { arc.StartCap = LineCap.Round; arc.EndCap = LineCap.Round; g.DrawArc(arc, rc, angle, 100f); }
-            using (Pen arc2 = new Pen(Color.FromArgb(170, 91, 140, 255), pw)) { arc2.StartCap = LineCap.Round; arc2.EndCap = LineCap.Round; g.DrawArc(arc2, rc, angle + 180f, 50f); }
+            using (Pen track = new Pen(Color.FromArgb(90, 45, 212, 191), pw)) g.DrawEllipse(track, rc);
+            using (Pen glow = new Pen(Color.FromArgb(70, 45, 212, 191), pw * 2.8f)) { glow.StartCap = LineCap.Round; glow.EndCap = LineCap.Round; g.DrawArc(glow, rc, angle, 100f); }
+            using (Pen arc = new Pen(Color.FromArgb(255, 94, 234, 212), pw)) { arc.StartCap = LineCap.Round; arc.EndCap = LineCap.Round; g.DrawArc(arc, rc, angle, 100f); }
+            using (Pen arc2 = new Pen(Color.FromArgb(170, 45, 212, 191), pw)) { arc2.StartCap = LineCap.Round; arc2.EndCap = LineCap.Round; g.DrawArc(arc2, rc, angle + 180f, 50f); }
         }
 
         void Present()
@@ -82,7 +97,38 @@ namespace NabLauncher
             {
                 using (Graphics g = Graphics.FromImage(frame))
                 {
+                    // the animated splash: artwork card + dancing mascot strip + spinner on the dark cover
+                    // (this drawing was missing, so start-up was a blank dark screen hiding the intro)
                     g.Clear(Color.FromArgb(255, 11, 12, 19));
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    double cx = W * 0.5, cy = H * 0.5;
+                    double cardW = Math.Min(BaseW * scale, W * 0.8), cardH = cardW * BaseH / BaseW;
+                    if (cardH > H * 0.78) { cardH = H * 0.78; cardW = cardH * BaseW / BaseH; }
+                    float x0 = (float)(cx - cardW / 2), y0 = (float)(cy - cardH / 2 - 30 * scale);
+                    if (art != null)
+                    {
+                        float r = (float)(26 * scale);
+                        using (GraphicsPath card = Rounded(x0, y0, (float)cardW, (float)cardH, r))
+                        {
+                            using (SolidBrush glow = new SolidBrush(Color.FromArgb(70, 45, 212, 191)))
+                            using (GraphicsPath halo = Rounded(x0 - 10, y0 - 10, (float)cardW + 20, (float)cardH + 20, r + 10))
+                                g.FillPath(glow, halo);
+                            Region oldClip = g.Clip; g.SetClip(card);
+                            g.DrawImage(art, x0, y0, (float)cardW, (float)cardH);
+                            g.Clip = oldClip;
+                            using (Pen edge = new Pen(Color.FromArgb(120, 45, 212, 191), Math.Max(1f, scale))) g.DrawPath(edge, card);
+                        }
+                    }
+                    if (strip != null)
+                    {
+                        int fi = (int)(((DateTime.UtcNow - t0).TotalMilliseconds / 130.0) % MFrames);
+                        float mh = (float)(190 * scale), mw = mh * MCellW / MCellH;
+                        float mx = (float)(cx + cardW / 2 - mw * 0.72), my = (float)(y0 + cardH - mh * 0.82);
+                        g.DrawImage(strip, new RectangleF(mx, my, mw, mh),
+                                    new RectangleF(fi * MCellW, 0, MCellW, MCellH), GraphicsUnit.Pixel);
+                    }
+                    DrawSpinner(g, (float)cx, (float)(y0 + cardH + 46 * scale), (float)(26 * scale), angle);
                 }
                 IntPtr screenDc = GetDC(IntPtr.Zero), memDc = CreateCompatibleDC(screenDc), hBmp = IntPtr.Zero, old = IntPtr.Zero;
                 try

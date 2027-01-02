@@ -1,3 +1,6 @@
+v3.1.15
+  * Start-up intro animation restored. The warm-glass/neu recolours had put the three.js intro (particle NAB logo / neon tunnel / aurora pages) on a light field, where its additive-blended light washed out to near-invisible, and it also started behind the launcher cover so the opening was hidden. The intro is a dark cinematic stage again in every theme (only the accent follows the theme), it now holds until the launcher cover has faded (NABSTART, with a fallback), and the launcher itself draws its animated splash again (artwork card, dancing mascot, spinner) instead of a blank dark screen. Settings > Start-up toggles/style unchanged.
+
 v3.1.13
   * Every-page UI audit: glass sidebar + neumorphism now verified/fixed on all 11 pages (Clip, Tracker, PDF, Mail, Search, Shots, Reports, Hunter, PR Value, Subs, Settings) plus overlay, intro and pet. Tool cards/tables/logs/chips that still looked flat bordered (black Shots terminal, PR stat blobs, calendar/mail/search rows) are now neu raised/inset; intro lost its orange/rainbow aurora for the slate neu field; Blue/Snow/Shadow/Neon/Nebula themes keep their accent on neu surfaces instead of collapsing to light. Same layout.
 

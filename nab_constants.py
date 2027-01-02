@@ -71,7 +71,7 @@ try:
 except ImportError:
     HAS_WIN32 = False
 
-APP_VERSION = "3.1.14"  # auth fix: PC never polls Telegram in relay mode
+APP_VERSION = "3.1.15"  # intro animation restored: dark cinematic stage, launcher splash drawn, start synced
 LOGO_FOLDER_NAME = "Logos"
 BG_FILE_NAME = "canvas_bg.png"
 BG_OPACITY = 0.4

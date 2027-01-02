@@ -590,23 +590,25 @@ def run_webview():
         if intro_html and _INTRO["js"]:                     # 3D scenes arrive after the first paint
             def _load3d():
                 import json as _j2
-                code = ("(function(){try{var s=document.createElement('script');s.text=%s;document.head.appendChild(s)}catch(e){}"
-                        "window.NAB3DLOADED&&window.NAB3DLOADED()})()" % _j2.dumps(_INTRO["js"]))
-                for _ in range(40):
+                code = ("(function(){if(!window.NAB3D){try{var s=document.createElement('script');s.text=%s;document.head.appendChild(s)}catch(e){}}"
+                        "window.NAB3DLOADED&&window.NAB3DLOADED();return !!window.NAB3D})()" % _j2.dumps(_INTRO["js"]))
+                for _ in range(40):      # retry until the bundle is really in the page (an early call can land before it parses)
                     try:
-                        sh.main.evaluate_js(code)
-                        break
+                        if sh.main.evaluate_js(code):
+                            break
                     except Exception:
-                        time.sleep(.1)
+                        pass
+                    time.sleep(.1)
             threading.Thread(target=_load3d, daemon=True, name="NAB-Intro3D").start()
         if intro_html:                                      # the launcher screen holds ~0.7 s, then fades: begin the animation right after
             def _go():
-                for _ in range(40):
+                for _ in range(40):      # retry until the page confirms the animation started (it holds for this signal)
                     try:
-                        sh.main.evaluate_js("window.NABSTART && window.NABSTART()")
-                        break
+                        if sh.main.evaluate_js("window.NABSTART ? window.NABSTART() : false"):
+                            break
                     except Exception:
-                        time.sleep(.2)
+                        pass
+                    time.sleep(.2)
             threading.Timer(1.0, _go).start()
         try:   # remember the real window handle (title-bar colour follows the theme; see nab_winutil.theme_titlebar)
             W.MAIN_HWND = int(sh.main.native.Handle.ToInt64())

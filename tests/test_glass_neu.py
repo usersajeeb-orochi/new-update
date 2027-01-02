@@ -50,11 +50,12 @@ def test_every_page_glass_neu_audit():
     for th in ("snow", "blue", "shadow", "neon", "nebula"):
         assert f"[data-theme={th}]" in tail
     assert "[data-mode=dark] .rail" in tail
-    # intro + pet pages in the same style, no orange/rainbow
+    # intro is a dark cinematic stage again (additive 3D light was invisible on the
+    # light neu field; see tests/test_intro.py), pet page in the glass/neu style
     intro = src("nab_ui", "intro.html")
     for bad in ("#ea6a1e", "#a855f7", "#22d3ee", "#f7e8dd", "#ff9a52"):
         assert bad not in intro, bad
-    assert "#e7eaef" in intro and "#0f766e" in intro
+    assert "--bg:#0b0c13" in intro and "#2dd4bf" in intro
     pet = src("nab_ui", "pet.html")
     assert "backdrop-filter:blur(12px)" in pet
     # PDF tab already neu field + glass sidebar
