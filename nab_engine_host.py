@@ -1029,6 +1029,9 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
 
     # ───────────────────────────── updates ──────────────────────────────────
     def start_update_loop(self):
+        if getattr(self, "_update_loop_on", False):            # started at the lock screen already
+            return
+        self._update_loop_on = True
         threading.Thread(target=self._update_loop, daemon=True, name="NAB-UpdateCheck").start()
 
     def _update_loop(self):
@@ -1143,6 +1146,10 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
         """What the lock screen should do: start silently (remembered / quick re-login) or ask which way to authorise."""
         out = {"auto": None, "mode": self.ui_get("auth_mode", ""), "grace": int(self.ui_get("auth_grace", 10)),
                "until": self.ui_get("auth_remember_until", "23:59")}
+        try:                       # look for updates at the lock screen too: a login fix must be able to reach a PC that cannot log in
+            self.start_update_loop()
+        except Exception as e:
+            logging.error(f"precheck update loop: {e}")
         try:
             import nab_access
             from nab_telegram import PC_NAME

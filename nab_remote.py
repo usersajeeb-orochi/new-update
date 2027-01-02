@@ -92,13 +92,29 @@ def ask_approval(rid, pc, user="", mode="group", reason=""):
     u = cloud_url()
     if not u:
         return False
+    q = _up.urlencode({"rid": rid, "pc": pc, "user": user, "mode": mode, "reason": reason})
+    for tmo in (20, 40):                        # the free cloud host can need ~30 s to wake up; the cloud sends once per request id
+        try:
+            req = _rq.Request(f"{u}/pc/ask?" + q, headers=dict(sign_headers(pc), **{"User-Agent": "NAB/3"}))
+            j = json.loads(_rq.urlopen(req, timeout=tmo).read().decode())
+            if not j.get("ok"):
+                logging.error(f"ask_approval: cloud could not send the login message ({j})")
+            return bool(j.get("ok"))
+        except Exception as e:
+            logging.error(f"ask_approval ({tmo}s): {e}")
+    return False
+
+
+def ask_close(rid, pc, why="timeout"):
+    """Tell the cloud the request ended without a tap, so it takes the buttons off its Telegram messages."""
+    u = cloud_url()
+    if not u:
+        return False
     try:
-        q = _up.urlencode({"rid": rid, "pc": pc, "user": user, "mode": mode, "reason": reason})
-        req = _rq.Request(f"{u}/pc/ask?" + q, headers=sign_headers(pc))
-        j = json.loads(_rq.urlopen(req, timeout=20).read().decode())
-        return bool(j.get("ok"))
+        req = _rq.Request(f"{u}/pc/ask_close?" + _up.urlencode({"rid": rid, "pc": pc, "why": why}), headers=dict(sign_headers(pc), **{"User-Agent": "NAB/3"}))
+        return bool(json.loads(_rq.urlopen(req, timeout=15).read().decode()).get("ok"))
     except Exception as e:
-        logging.error(f"ask_approval: {e}")
+        logging.error(f"ask_close: {e}")
         return False
 
 

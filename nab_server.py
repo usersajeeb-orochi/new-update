@@ -207,7 +207,7 @@ class MiniOverlay(tk.Toplevel):
         tk.Label(hdr, text=" NAB", bg="#111111", fg="#1E88E5",
                  font=("Consolas", 10, "bold")).pack(side="left", padx=8)
 
-        tk.Button(hdr, text="", bg="#111111", fg="#555", relief="flat",
+        tk.Button(hdr, text="x", bg="#111111", fg="#555", relief="flat",
                   font=("Consolas", 9), cursor="hand2", bd=0,
                   activebackground="#222", activeforeground="#EF5350",
                   command=self._on_close).pack(side="right", padx=4)

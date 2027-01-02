@@ -587,8 +587,8 @@ class SourceManagerDialog(ctk.CTkToplevel):
         for item in current_list: self.lst.insert(END, item)
         ctrl = ctk.CTkFrame(self, fg_color="transparent")
         ctrl.pack(fill="x", padx=20, pady=10)
-        ctk.CTkButton(ctrl, text="", width=40, fg_color="#333", command=self.move_up).pack(side="left", padx=2)
-        ctk.CTkButton(ctrl, text="", width=40, fg_color="#333", command=self.move_down).pack(side="left", padx=2)
+        ctk.CTkButton(ctrl, text="Up", width=40, fg_color="#333", command=self.move_up).pack(side="left", padx=2)
+        ctk.CTkButton(ctrl, text="Down", width=40, fg_color="#333", command=self.move_down).pack(side="left", padx=2)
         ctk.CTkButton(ctrl, text=" Change Logo", fg_color="#1A2A4A", hover_color="#24406B",
                      command=self.change_logo_for_selected).pack(side="left", padx=2)
         ctk.CTkButton(ctrl, text=" Subscriptions", fg_color="#1A2A4A", hover_color="#24406B",

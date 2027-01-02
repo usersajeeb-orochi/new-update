@@ -1,3 +1,10 @@
+v3.1.17
+  * Telegram login: v3.1.16 never reached any PC - its build stopped because a test called the live cloud bot. That test (and the Google config test) now stay offline, so the build publishes. The same tests had been sending a real "NAB Login Request" from a "test-pc" to the owner and the group on every build.
+  * After a tap (or a timeout) the cloud takes the buttons off the Telegram login message and shows who approved or denied, so nobody taps an old request again. If the cloud is slow to wake up, the PC asks once more with a longer wait (the cloud never sends twice for one request).
+  * Updates are checked at the lock screen too, so a login fix can reach a PC that cannot log in.
+  * Lock screen covers the whole app again (it had turned see-through, showing the workspace behind the login card).
+  * Icons back on buttons, toasts and status text that had gone blank when the emoji were removed (they show as SVG icons again); PDF Maker tool buttons, the Tk Up/Down and close buttons have labels again.
+
 v3.1.16
   * Telegram login fixed properly: the cloud bot now sends the Allow/Deny buttons itself (auth bot, control fallback, admin + approval group) via /pc/ask, so a tap always lands on a bot the cloud reads. Before, the PC sent them with its built-in token and taps never reached the cloud - login timed out with no signal. Local sending remains as fallback if the cloud cannot send.
 

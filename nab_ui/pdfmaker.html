@@ -4334,11 +4334,22 @@ const _KW_ICONS=[[/delete/i,"trash"],[/save/i,"save"],[/quick pdf/i,"bolt"],
 [/check for updates/i,"refresh"],[/calendar/i,"calendar"],[/history/i,"clock"],
 [/rename/i,"tag"],[/copy/i,"clip"],[/whatsapp/i,"chat"],
 [/focus/i,"target"],[/pin/i,"pin"],[/tour/i,"cap"]];
+Object.assign(_ICONS,{
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  lasso:'<path d="M7 17c-3-1-4-3-4-5 0-4 4-7 9-7s9 3 9 6-4 5-9 5c-1 0-2 0-3-.2"/><path d="M7 17c0 2 1 3 3 4"/>',
+  wand:'<path d="m4 20 11-11M15 9l2-2M14 3v3M20 10h-3M19 5l-2 2M9 3v2M4 8h2"/>',
+  brush:'<path d="m14.5 12.5 5-5a2.1 2.1 0 0 0-3-3l-5 5"/><path d="M14.5 12.5c-1.5 1.5-4 2-6.5 1.5.5 2.5 0 5-1.5 6.5 1.5-1.5 4-2 6.5-1.5-.5-2.5 0-5 1.5-6.5z"/>',
+  eraser:'<path d="m7 21-4-4 10-10 7 7-6 7z"/><path d="M21 21H7M10 10l7 7"/>',
+  stamp:'<path d="M9 3h6v5l3 4H6l3-4z"/><path d="M4 16h16v3H4z"/>',
+  marker:'<path d="m9 11 7-7 4 4-7 7H9z"/><path d="M9 15H5l-1 4h9"/>'
+});
+const _PS_ICONS={lasso:"lasso",wand:"wand",draw:"brush",erase:"eraser",clone:"stamp",highlight:"marker"};
 function addIcons(root){
   (root||document).querySelectorAll("button").forEach(b=>{
     if(b.querySelector("svg.ic")||b.dataset.iconed) return;
-    let k=_BTN_ICONS[b.id];
+    let k=_BTN_ICONS[b.id]||_PS_ICONS[b.dataset.ps]||(b.id==="histClose"?"x":"");
     if(!k){ for(const [re,ic] of _KW_ICONS){ if(re.test(b.textContent)){k=ic;break;} } }
+    if(!k && !b.textContent.trim() && !b.closest(".pdots,[data-i][title^='Page']")){ const lab=(b.getAttribute("title")||b.getAttribute("aria-label")||""); for(const [re,ic] of _KW_ICONS){ if(re.test(lab)){k=ic;break;} } }
     if(k){ b.insertAdjacentHTML("afterbegin",_svgIcon(k)); b.dataset.iconed="1"; }
   });
 }

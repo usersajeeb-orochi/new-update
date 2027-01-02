@@ -374,3 +374,8 @@ input[type=color]{border:0;background:var(--bg);box-shadow:var(--raised-sm);bord
 
 body.slow .stat,body.slow .grid-wrap,body.slow .hn-g,body.slow .sh-it,body.slow .cal-c,
 body.slow .pd-cell,body.quiet .stat,body.quiet .cal-c{box-shadow:none}
+
+/* lock screen: fully cover the app (warm.css made the gate see-through, so the workspace
+   and recent saves showed behind the login card before anyone was approved) */
+.gate{background:var(--bg,#e9edf2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+[data-theme=dark] .gate{background:var(--bg,#1d2026)}

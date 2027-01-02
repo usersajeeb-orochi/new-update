@@ -65,3 +65,36 @@ def test_approval_uses_relay(monkeypatch):
     assert TA.request_access(mode="group") is True
     assert all(b[1].startswith("nabA|") for b in sent[0])                          # request id in every button, no PC name
     assert TA._access_deadline and TA._access_deadline > time.time()               # "2 Hours" answer applied
+
+
+def test_cloud_sends_the_login_buttons(monkeypatch):
+    """v3.1.16+: the cloud sends the buttons itself (its bot reads the taps); the PC must not send a second copy,
+    and on a timeout it asks the cloud to take the buttons off."""
+    try:
+        import tkinter  # noqa
+    except ImportError:
+        tk = types.ModuleType("tkinter"); tk.messagebox = types.ModuleType("tkinter.messagebox"); tk.messagebox.__getattr__ = lambda n: (lambda *a, **k: None)
+        st = types.ModuleType("surgical_tools"); st.SurgicalWorkspace = object; sys.modules.setdefault("surgical_tools", st)
+        sys.modules["tkinter"] = tk; sys.modules["tkinter.messagebox"] = tk.messagebox
+    import nab_auth
+    TA = nab_auth.TelegramAuth
+    sent, asked, closed = [], [], []
+    monkeypatch.setattr(nab_remote, "available", lambda: True)
+    monkeypatch.setattr(nab_remote, "ask_approval", lambda rid, pc, user="", mode="group", reason="": asked.append((rid, mode)) or True)
+    monkeypatch.setattr(nab_remote, "ask_close", lambda rid, pc, why="timeout": closed.append((rid, why)) or True)
+    monkeypatch.setattr(nab_auth, "_tg_send_callback_buttons", lambda text, buttons, chat_id=None: sent.append(buttons) or 7)
+    monkeypatch.setattr(nab_auth, "_tg_edit_message", lambda *a, **k: None)
+    monkeypatch.setattr(nab_auth, "_tg_send", lambda *a, **k: None)
+    monkeypatch.setattr(nab_auth, "_take_screenshot", lambda: None)
+    monkeypatch.setattr(nab_auth, "_log_access_attempt", lambda *a, **k: None)
+    monkeypatch.setattr(nab_access, "blocked_now", lambda pc: False)
+    monkeypatch.setattr(nab_auth, "ALLOWED_HOURS", None)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr(nab_remote, "get_decision", lambda rid, pc, *a: ("today", "Ana"))
+    assert TA.request_access(mode="owner", remember_until=time.time() + 3600) is True
+    assert asked and asked[0][1] == "owner" and sent == [] and closed == []
+    # nobody taps: times out, and the cloud is told to close its buttons
+    monkeypatch.setattr(nab_remote, "get_decision", lambda rid, pc, *a: None)
+    monkeypatch.setattr(nab_auth, "AUTH_TIMEOUT", 0.05)
+    assert TA.request_access(mode="group") is False
+    assert sent == [] and closed and closed[-1][0] == asked[-1][0] and closed[-1][1] == "timeout"

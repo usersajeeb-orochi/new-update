@@ -291,6 +291,11 @@ class TelegramAuth:
 
         # Timeout
         _clear_request_buttons(" <b>Timed out</b> — auto-denied")
+        if cloud_sent:                                       # the cloud sent the buttons: let it take them off
+            try:
+                nab_remote.ask_close(rid, PC_NAME, "timeout")
+            except Exception as _e:
+                logging.error(f"ask_close: {_e}")
         _tg_send(f" Login from <code>{PC_NAME}</code> timed out — auto denied.")
         shot = _take_screenshot()
         if shot:

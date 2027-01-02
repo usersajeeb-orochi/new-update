@@ -671,7 +671,7 @@
       S.armed.forEach((p, i) => { const d = document.createElement("div"); d.className = "cs" + (i ? " more" : " main") + (prev.includes(p) ? "" : " pop"); d.style.setProperty("--cc", colorOf(p)); d.textContent = p.split("/").join(" › "); box.appendChild(d); });
       S._stack = S.armed.slice(); }
     const col = S.armed.length ? colorOf(S.armed[0]) : "var(--dim)"; $("#dockCat").style.setProperty("--cc", col); $("#catBar").style.setProperty("--cc", col);
-    $("#dockHint").textContent = S.armed.length ? "Esc " : "";
+    $("#dockHint").textContent = S.armed.length ? "Esc \u2715" : "";
     $("#saveBtn").disabled = !S.layers.length || !S.armed.length;
     FORDER.forEach(k => { const r = C.fieldCheck(k, F[k].value); F[k].classList.toggle("good", r === "ok"); F[k].classList.toggle("bad", !!r && r !== "ok" && S.touched[k]); });
     const m = { page: C.normField("page", F.page.value), cols: F.cols.value.trim() };
@@ -760,7 +760,7 @@
     updateDock(); S.sel = null; renderCats(); stage.focus();
     if (window.DEPTH) { const k = cats[0], q = (x) => x.replace(/"/g, '\\"'); const to = document.querySelector('[data-cat="' + q(k) + '"]') || document.querySelector('[data-cat="' + q(k.split("/")[0]) + '"]'); DEPTH.fly(stage, to); }
     const label = cats.map(p => p.split("/").join(" › ")).join(", ");
-    toast(t("saved_to") + " " + label + " ", "ok", 10000, { label: t("undo") + " (Ctrl+Z)", fn: undoSave });
+    toast(t("saved_to") + " " + label + " \u2713", "ok", 10000, { label: t("undo") + " (Ctrl+Z)", fn: undoSave });
     if (S.ps && S.ps.on && S.ps.docs.length > 1) { const cur = S.ps.cur; psApply(await api("ps_close", { i: cur })); S.V = { z: 1, cx: .5, cy: .5 }; onClips(); }   // this canvas is finished: next screenshot
   }
   async function undoSave() { const r = await api("undo_save"); if (r.ok) toast("Save undone", "ok", 1800); else toast(r.error || "Can't undo", "warn", 2000); }
@@ -773,7 +773,7 @@
   function psApply(r) {
     if (!r || r.on === undefined) return;
     S.ps = { on: !!r.on, cur: r.cur, docs: r.docs || [], brand: r.brand !== false };
-    $("#brandBtn").classList.toggle("active", S.ps.brand); $("#brandBtn").textContent = S.ps.brand ? "Logo " : "Logo ";
+    $("#brandBtn").classList.toggle("active", S.ps.brand); $("#brandBtn").textContent = S.ps.brand ? "Logo \u2713" : "Logo \u2717";
     document.body.classList.toggle("ps", S.ps.on); $("#psBtn").classList.toggle("active", S.ps.on);
     const bar = $("#psTabs"); bar.classList.toggle("hidden", !S.ps.on);
     if (!S.ps.on) { bar.innerHTML = ""; return; }
@@ -791,7 +791,7 @@
     const r = await api("ps_save", { save_as: !!saveAs });
     if (r.cancel) return;
     if (!r.ok) return toast(r.error || "Could not save", "warn", 3200);
-    toast("Saved " + r.name + " · " + r.kb + " KB ", "ok", 4200, { label: "Open folder", fn: () => api("reveal", { path: r.path }) });
+    toast("Saved " + r.name + " · " + r.kb + " KB \u2713", "ok", 4200, { label: "Open folder", fn: () => api("reveal", { path: r.path }) });
     psSync();
   }
   async function psClose(i) {
