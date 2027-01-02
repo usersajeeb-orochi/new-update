@@ -86,6 +86,22 @@ def available():
     return bool(cloud_url())
 
 
+def ask_approval(rid, pc, user="", mode="group", reason=""):
+    """Ask the cloud to send the login buttons itself, so the tap lands on a bot the cloud reads.
+    True when the cloud sent at least one message; False -> caller sends locally as before."""
+    u = cloud_url()
+    if not u:
+        return False
+    try:
+        q = _up.urlencode({"rid": rid, "pc": pc, "user": user, "mode": mode, "reason": reason})
+        req = _rq.Request(f"{u}/pc/ask?" + q, headers=sign_headers(pc))
+        j = json.loads(_rq.urlopen(req, timeout=20).read().decode())
+        return bool(j.get("ok"))
+    except Exception as e:
+        logging.error(f"ask_approval: {e}")
+        return False
+
+
 def get_decision(rid, pc, today_until=None, days_until=None):
     """-> (action, who) once somebody tapped the button for this request id, else None. The cloud records the approval
     itself; the end times are only what the PC's settings ask for, and the cloud caps them."""

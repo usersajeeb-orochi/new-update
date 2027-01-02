@@ -71,7 +71,7 @@ try:
 except ImportError:
     HAS_WIN32 = False
 
-APP_VERSION = "3.1.15"  # intro animation restored: dark cinematic stage, launcher splash drawn, start synced
+APP_VERSION = "3.1.16"  # cloud sends login buttons itself: taps always reach the cloud
 LOGO_FOLDER_NAME = "Logos"
 BG_FILE_NAME = "canvas_bg.png"
 BG_OPACITY = 0.4

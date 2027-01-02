@@ -1,3 +1,6 @@
+v3.1.16
+  * Telegram login fixed properly: the cloud bot now sends the Allow/Deny buttons itself (auth bot, control fallback, admin + approval group) via /pc/ask, so a tap always lands on a bot the cloud reads. Before, the PC sent them with its built-in token and taps never reached the cloud - login timed out with no signal. Local sending remains as fallback if the cloud cannot send.
+
 v3.1.15
   * Start-up intro animation restored. The warm-glass/neu recolours had put the three.js intro (particle NAB logo / neon tunnel / aurora pages) on a light field, where its additive-blended light washed out to near-invisible, and it also started behind the launcher cover so the opening was hidden. The intro is a dark cinematic stage again in every theme (only the accent follows the theme), it now holds until the launcher cover has faded (NABSTART, with a fallback), and the launcher itself draws its animated splash again (artwork card, dancing mascot, spinner) instead of a blank dark screen. Settings > Start-up toggles/style unchanged.
 

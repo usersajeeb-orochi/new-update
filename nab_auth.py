@@ -140,7 +140,8 @@ class TelegramAuth:
         # them in place once someone responds — whichever chat responds
         # first "wins" and the request is cleared from all of them.
         sent_msgs = {}
-        for cid in targets:
+        cloud_sent = relay and nab_remote.ask_approval(rid, PC_NAME, user, mode, reason)
+        for cid in ([] if cloud_sent else targets):
             mid = _tg_send_callback_buttons(
                 request_text,
                 buttons=([
@@ -159,7 +160,7 @@ class TelegramAuth:
             )
             if mid:
                 sent_msgs[cid] = mid
-        if not sent_msgs and TG_CHAT_ID not in targets:          # the group could not be reached (bot not in it / wrong id): do not leave the request unseen
+        if not cloud_sent and not sent_msgs and TG_CHAT_ID not in targets:          # the group could not be reached (bot not in it / wrong id): do not leave the request unseen
             logging.error(f"login request: group {targets} unreachable, sending to the owner chat instead")
             mid = _tg_send_callback_buttons(request_text + "\n\n <i>The approval group could not be reached.</i>",
                                             buttons=[("Allow", _cb("allow")), ("2 Hours", _cb("allow2")), ("Remember today", _cb("today")), ("Deny", _cb("deny"))],
