@@ -14,3 +14,11 @@ def test_warm_glass_whole_app():
     assert 'data-theme="light"' in src("nab_ui", "index.html")
     assert "nab-theme" in src("nab_ui", "tool_pdf.js")     # PDF tab follows NAB mode
     assert "nab-theme" in src("nab_ui", "pdfmaker.html")
+
+def test_sidebar_rail_clean():
+    html = src("nab_ui", "index.html"); css = src("nab_ui", "warm.css")
+    rail = html.split('id="rail"')[1].split("</nav>")[0]
+    assert rail.count('class="ric"') == 11          # one SVG icon set
+    assert "<span>" not in rail                     # no emoji/glyph spans
+    assert ".rb{height:54px" in css and ".rb.active .ric{color:#ea6a1e}" in css
+    assert "body.depth .rail .rb,body.depth .rail .rb.active{transform:none" in css

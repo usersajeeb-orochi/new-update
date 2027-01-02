@@ -238,7 +238,7 @@ body.slow #mfx,body.quiet #mfx{display:none}
 [data-theme=dark] .rail{background:linear-gradient(180deg,rgba(84,48,58,.5),rgba(62,34,44,.42))}
 .rb{height:54px;flex:none;justify-content:center;gap:4px;padding:0;border-radius:14px;
   color:#7a675e;background:transparent;box-shadow:none;transition:background-color .12s,color .12s}
-.rb .ric{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+.rb .ric{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;
   stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
 .rb small{font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1}
 .rb:hover{background:rgba(255,255,255,.5);color:#3a2c26}

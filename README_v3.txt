@@ -1,3 +1,6 @@
+v3.1.5
+  * Sidebar rail cleaned up: one consistent line-icon set (no emoji/glyph mix), aligned 20px icons with 10px labels, uniform item height, one quiet active pill with orange icon, Settings separated by a hairline. Removed glass circles around icons, hover spin/scale and dock swell.
+
 v3.1.4
   * Whole NAB now wears the PDF Maker v2.4.0 warm frosted-glass style: light warm glass with peach/pink ambient field is the default, Dark is warm plum; frosted 24px panels, white pill rows, glass pill/circle buttons, black pill primary buttons and the orange Save pill across Clip, tools, Settings, overlay and start-up. No backdrop blur (no sidebar flicker); slow-PC/quiet mode flattens the glow. The PDF tab follows NAB light/dark live.
 
