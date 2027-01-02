@@ -1,3 +1,6 @@
+v3.1.13
+  * Every-page UI audit: glass sidebar + neumorphism now verified/fixed on all 11 pages (Clip, Tracker, PDF, Mail, Search, Shots, Reports, Hunter, PR Value, Subs, Settings) plus overlay, intro and pet. Tool cards/tables/logs/chips that still looked flat bordered (black Shots terminal, PR stat blobs, calendar/mail/search rows) are now neu raised/inset; intro lost its orange/rainbow aurora for the slate neu field; Blue/Snow/Shadow/Neon/Nebula themes keep their accent on neu surfaces instead of collapsing to light. Same layout.
+
 v3.1.12
   * Sidebar buttons fixed: depth layer teal drop-shadows removed from rail icons (they looked chunky dark-teal), clean thin neutral line icons + grey labels, black active, softer segmented track. Style 10 as picked.
 

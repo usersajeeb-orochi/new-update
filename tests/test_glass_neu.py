@@ -37,3 +37,26 @@ def test_tab_buttons_no_tan():
     assert "var(--inset)!important" in tail and "var(--raised-sm)!important" in tail
     pdf = src("nab_ui", "pdfmaker.html")
     assert 'id="neuTabs"' in pdf and "#tabs button.on" in pdf.split('id="neuTabs"')[1]
+
+def test_every_page_glass_neu_audit():
+    css = src("nab_ui", "glassneu.css")
+    tail = css.split("v3.1.13: every page audit")[1]
+    # tool-page components that were still flat/bordered
+    for sel in (".stat", ".grid-wrap", ".hn-g", ".sh-it", ".cal-c", ".pd-cell",
+                ".sh-log", ".chips", ".tree", ".ml-row", ".drop", ".dep", ".ov-cat"):
+        assert sel in tail, sel
+    assert "#0a0d14" not in tail  # no black terminal log
+    # other themes: neu surfaces, own accent, dark-mode rail
+    for th in ("snow", "blue", "shadow", "neon", "nebula"):
+        assert f"[data-theme={th}]" in tail
+    assert "[data-mode=dark] .rail" in tail
+    # intro + pet pages in the same style, no orange/rainbow
+    intro = src("nab_ui", "intro.html")
+    for bad in ("#ea6a1e", "#a855f7", "#22d3ee", "#f7e8dd", "#ff9a52"):
+        assert bad not in intro, bad
+    assert "#e7eaef" in intro and "#0f766e" in intro
+    pet = src("nab_ui", "pet.html")
+    assert "backdrop-filter:blur(12px)" in pet
+    # PDF tab already neu field + glass sidebar
+    pdf = src("nab_ui", "pdfmaker.html")
+    assert "--bg:#e7eaef!important" in pdf and "blur(24px)" in pdf

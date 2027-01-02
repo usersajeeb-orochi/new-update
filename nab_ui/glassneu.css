@@ -266,3 +266,111 @@ body.slow .save{background:#23272f!important;box-shadow:none!important}
 .btn.bad{background:#b4232e!important;color:#fff!important}
 body.slow .tb,body.slow .ps-tab,body.slow .tk-tabs button,body.slow .tabs-s button,
 body.quiet .tb{box-shadow:none!important}
+
+/* ── v3.1.13: every page audit — glass/neu on ALL pages ──
+   Audit found: index+overlay load this layer last, PDF tab already neu,
+   but tool components (Tracker/PR/Shots/Hunter/Mail/Search/Subs/Reports/
+   Settings cards) kept flat bordered boxes, Shots log was a black terminal,
+   and non-light/dark themes collapsed to the light palette. Fixed below.
+   Same layout, look only. */
+
+/* other themes keep their accent, surfaces become neu light/dark */
+[data-theme=snow]{--bg:#e7eaef;--surf:#e7eaef;--surf2:#e7eaef;--txt:#23272f;--dim:#68707d;
+  --acc:#3d6fb4;--acc2:#2f5a94;--accrgb:61,111,180;--grad:linear-gradient(180deg,#4a7dbd,#3d6fb4);
+  --neu-dark:#c3c9d4;--neu-light:#ffffff;color-scheme:light}
+[data-theme=blue],[data-theme=shadow],[data-theme=neon],[data-theme=nebula]{
+  --bg:#2b2e35;--surf:#2b2e35;--surf2:#2b2e35;--line:rgba(255,255,255,.09);
+  --txt:#eceef2;--dim:#a7adb8;--neu-dark:#1f2127;--neu-light:#373b44;color-scheme:dark}
+[data-theme=blue]{--acc:#5b9bd5;--acc2:#7db3e0;--accrgb:91,155,213;--grad:linear-gradient(180deg,#5b9bd5,#4785bd)}
+[data-theme=shadow]{--acc:#b8a1ff;--acc2:#c4b2ff;--accrgb:184,161,255;--grad:linear-gradient(180deg,#b8a1ff,#9a82e8)}
+[data-theme=neon]{--acc:#2ef2d0;--acc2:#5ff5dc;--accrgb:46,242,208;--grad:linear-gradient(180deg,#2ef2d0,#16c9ab)}
+[data-theme=nebula]{--acc:#a78bfa;--acc2:#bda6fb;--accrgb:167,139,250;--grad:linear-gradient(180deg,#a78bfa,#8b6cf0)}
+[data-mode=dark] body{background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 6px,transparent 6px 12px) 0 0/72px 100% no-repeat,var(--bg)}
+[data-mode=dark] .rail{background:rgba(255,255,255,.10);
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.16)}
+[data-mode=dark] .rail::before{background:rgba(0,0,0,.16);
+  box-shadow:inset 3px 3px 8px rgba(0,0,0,.5),inset -3px -3px 8px rgba(255,255,255,.08)}
+[data-mode=dark] #railThumb{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.18));
+  border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px -6px rgba(0,0,0,.6)}
+[data-mode=dark] .rb{color:#9aa1ad}
+[data-mode=dark] .rb:hover,[data-mode=dark] .rb.active,[data-mode=dark] .rb.active .ric{color:#f2f4f7}
+[data-mode=dark] .card,[data-mode=dark] .panel,[data-mode=dark] .stat,[data-mode=dark] .grid-wrap,
+[data-mode=dark] .hn-g,[data-mode=dark] .sh-it,[data-mode=dark] .cal-c,[data-mode=dark] .pd-cell,
+[data-mode=dark] .btn,[data-mode=dark] .chip{border-color:rgba(255,255,255,.06)}
+[data-mode=dark] .btn.pri,[data-mode=dark] .save,[data-mode=dark] #ovSave{
+  background:#eceef2!important;color:#23272f!important}
+
+/* neu raised cards on every tool page */
+.stat,.grid-wrap,.hn-g,.sh-it,.cal-c,.pd-cell,.set-card,.tk-sum,.ml .card,.pdf .card,.tk .card{
+  background:var(--bg);color:var(--txt);border:1px solid rgba(255,255,255,.45);
+  border-radius:20px;box-shadow:var(--raised-sm)}
+.stat:hover{transform:none;border-color:rgba(var(--accrgb),.45)}
+.stat i{display:none} /* coloured corner blob = slop */
+.stat.total{background:#23272f;color:#f4f6f8;border-color:transparent}
+.stat.total small{color:rgba(244,246,248,.75)}
+[data-mode=dark] .stat.total{background:#eceef2;color:#23272f}
+[data-mode=dark] .stat.total small{color:rgba(35,39,47,.65)}
+.cal-c{border-radius:16px}
+.cal-c:hover{border-color:rgba(var(--accrgb),.45)}
+.cal-c.empty{background:transparent;border:0;box-shadow:none}
+.cal-c.submitted,.tk-card.on{box-shadow:var(--inset);border-color:rgba(var(--accrgb),.5)}
+.tk-unk{border:0;border-radius:16px;background:var(--bg);box-shadow:var(--inset);color:var(--warn)}
+.tk-card .ck{border-radius:50%;border:0;background:var(--bg);box-shadow:var(--inset);color:transparent}
+.tk-card.on .ck{background:var(--acc);color:#fff;box-shadow:none}
+.tk-card .ovp,.tk input[type=date]{box-shadow:var(--inset)!important;border:0!important;border-radius:999px!important}
+
+/* tables (PR grid, settings, tracker) */
+.grid-wrap{overflow:auto}
+table.g th{background:var(--bg);border-bottom:1px solid var(--line)}
+table.g td{border-bottom:1px solid var(--line)}
+table.g tr:hover td{background:rgba(var(--accrgb),.05)}
+table.g input,table.g select{box-shadow:none!important;background:transparent!important;border:1px solid transparent!important}
+table.g input:focus,table.g select:focus{box-shadow:var(--inset)!important;background:var(--bg)!important}
+
+/* Shots / Hunter logs: neu inset well, not black terminal */
+.sh-log{background:var(--bg);color:var(--dim);border:1px solid transparent;border-radius:16px;box-shadow:var(--inset)}
+.sh-log .ok{color:var(--ok)}.sh-log .err{color:var(--bad)}.sh-log .warn{color:var(--warn)}
+.sh-links{border-radius:16px}
+.sh-bar,.ml-bar2,.pd-prog{background:var(--bg);box-shadow:var(--inset);border-radius:999px}
+.sh-bar>div,.ml-bar2 div,.pd-prog div{background:var(--acc);border-radius:999px}
+.dep{background:var(--bg);border:1px solid transparent;box-shadow:var(--raised-sm)}
+.drop{border:0;border-radius:20px;background:var(--bg);box-shadow:var(--inset);color:var(--dim)}
+.drop:hover,.drop.on{color:var(--acc2);box-shadow:var(--inset),0 0 0 2px rgba(var(--accrgb),.35)}
+.hn-c{border-radius:14px;border:1px solid transparent}
+.hn-c:hover{background:var(--bg);box-shadow:var(--raised-sm)}
+.hn-c.on{background:var(--bg);border-color:transparent;box-shadow:var(--inset);color:var(--acc2)}
+.hn-lab{background:var(--bg);box-shadow:var(--inset);color:var(--dim)}
+.hn-lab.same-story{background:var(--acc);color:#fff;box-shadow:none}
+.hn-row.also{border-top:1px solid var(--line)}
+
+/* Mail / Search / Subs / Reports rows + chips */
+.ml .pill,.ml .chip{background:var(--bg)!important;border:1px solid transparent!important;box-shadow:var(--raised-sm)}
+.ml-row{border-bottom:1px solid var(--line);border-radius:14px}
+.ml-row:hover{background:var(--bg);box-shadow:var(--raised-sm)}
+.ml-th{border-bottom:1px solid var(--line)}
+.chips{background:var(--bg);border:1px solid transparent;border-radius:16px;box-shadow:var(--inset)}
+.chips .cp{background:var(--bg);border:1px solid transparent;box-shadow:var(--raised-sm)}
+.chips .cin{box-shadow:none!important;background:transparent!important}
+.tree{background:var(--bg);border:1px solid transparent;border-radius:16px;box-shadow:var(--inset)}
+.ml-pv .pv{background:var(--bg);border-radius:14px;box-shadow:var(--raised-sm)}
+.pg{border-bottom:1px solid var(--line)}
+.tag.bad,.tag.warn{box-shadow:var(--inset)}
+.pd-cell img{background:var(--bg);border-radius:14px;box-shadow:var(--inset)}
+.pd-x{background:var(--bg);border:1px solid transparent;box-shadow:var(--raised-sm);color:var(--txt)}
+.empty-s{color:var(--dim)}
+
+/* Settings + forms everywhere */
+.field input,.field select,.field textarea{border-radius:14px}
+.btn-grid .btn{border-radius:999px}
+.s-body .card h3,.s-body .card h4{letter-spacing:.02em}
+input[type=color]{border:0;background:var(--bg);box-shadow:var(--raised-sm);border-radius:12px;padding:2px}
+
+/* overlay page */
+.ov-cat{border-left:0;box-shadow:var(--inset)}
+.ov-h button,.ov-i button{background:var(--bg);border:1px solid transparent;box-shadow:var(--raised-sm);color:var(--txt)}
+.ov-th .n{background:var(--acc)}
+.grip{opacity:.45}
+
+body.slow .stat,body.slow .grid-wrap,body.slow .hn-g,body.slow .sh-it,body.slow .cal-c,
+body.slow .pd-cell,body.quiet .stat,body.quiet .cal-c{box-shadow:none}
