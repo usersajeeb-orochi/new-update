@@ -1,3 +1,6 @@
+v3.1.3
+  * PDF tab is now the full standalone PDF Maker v2.4.0 (warm frosted-glass light/dark, editor tools, Quick PDF, split view, share, calendar, gestures, duplicate/blur, settings) embedded in NAB, replacing the simplified reorder screen.
+
 v3.0.83
   * Overlay (mini window): new clips drop in with a 3D tilt, the clip follows the pointer with a glare, a stack of cards behind it shows how many clips are waiting, the category has a scroll wheel (mouse wheel changes it) with its neighbours shown above and below, a translucent page outline shows the typed size (W x H), and Save presses a green "SAVED" stamp and drops the card away.
   * Glass command bar (Ctrl+K) with depth; recent-saves stack now opens from the Recent (clock) button.

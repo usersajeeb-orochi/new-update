@@ -904,6 +904,12 @@ class NabServer:
                         return self._send(200, data, ctype, {"Cache-Control": "no-cache"})
                     if not self._auth(qs):
                         return self._send(403, b"forbidden", "text/plain")
+                    if p == "/img":
+                        return self._pdf_img(qs)
+                    if p == "/api/progress":
+                        import nab_tools
+                        since = (qs.get("since") or ["0"])[0]
+                        return self._json(nab_tools.get("pdf", srv.engine).api_progress({"since": int(since) if str(since).isdigit() else 0}))
                     if p.startswith("/img/"):
                         key = p[5:].rsplit(".", 1)[0]
                         data = srv.imgs.get(key)
@@ -924,6 +930,29 @@ class NabServer:
                 except Exception as e:
                     logging.exception("GET")
                     self._json({"ok": False, "error": str(e)}, 500)
+
+            def _pdf_img(self, qs):
+                import nab_tool_pdf as P
+                day = ((qs.get("path") or [""])[0] or "").strip().strip('"')
+                rel = (qs.get("rel") or [""])[0]
+                try: width = int((qs.get("w") or ["1200"])[0])
+                except ValueError: width = 1200
+                full = P._inside(day, rel) if os.path.isdir(day) else None
+                if not full or not full.lower().endswith(P.IMAGE_EXTS) or not os.path.isfile(full):
+                    return self._json({"ok": False, "error": "Image not found in that folder."}, 404)
+                if (qs.get("full") or ["0"])[0] == "1":
+                    with open(full, "rb") as fh: data = fh.read()
+                    return self._send(200, data, "image/png" if full.lower().endswith(".png") else "image/jpeg", {"Cache-Control": "private, max-age=3600"})
+                edit = None
+                if (qs.get("edit") or [""])[0]:
+                    try: edit = P.normalize_edit(json.loads(qs["edit"][0]))
+                    except Exception: edit = None
+                    if edit is None: return self._json({"ok": False, "error": "Bad edit."}, 400)
+                data, key = P.make_preview(full, width, edit)
+                etag = '"' + key + '"'
+                if self.headers.get("If-None-Match") == etag:
+                    return self._send(304, b"", "image/jpeg", {"ETag": etag})
+                return self._send(200, data, "image/jpeg", {"Cache-Control": "private, max-age=86400", "ETag": etag})
 
             def _thumb(self, path, w):
                 eng = srv.engine
