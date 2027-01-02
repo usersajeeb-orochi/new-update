@@ -1,3 +1,6 @@
+v3.1.10
+  * Tab buttons fixed: no tan left. Every tab/button type (toolbar tools, Photoshop tabs, tracker tabs, PR/Hunter tabs, settings, chips, PDF tab Reorder/Settings tabs) now uses the glass/neumorphism style — segmented inset track with raised active thumb, flat toolbar tools inset when active, neu raised buttons. PDF tab tan field removed so its glass tabs no longer show tan. Same layout.
+
 v3.1.9
   * New look, same layout (owner pick: sidebar button style 10 "Segmented Track"): sidebar only is glassmorphism — 80% transparent floating glass rail, blur, inset track with a sliding glass thumb on the active tab. Rest of the app is neumorphism + minimalism: same-colour surface, soft dual shadows, inset pressed/selected, Manrope + IBM Plex Mono fonts bundled. No emoji, no orange, no rainbow/gradient field, plain NAB wordmark. Slow-PC/quiet mode flattens blur and shadows.
 

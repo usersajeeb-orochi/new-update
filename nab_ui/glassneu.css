@@ -213,3 +213,50 @@ body.slow .save{background:#23272f!important;box-shadow:none!important}
   .rail{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}}
 @media (prefers-reduced-motion:reduce){#railThumb{transition:none}}
 #phonePanel:empty{display:none}
+
+/* ── v3.1.10: tab buttons — no tan left anywhere ──
+   Owner: tab buttons still looked tan/same as before. The warm layer's
+   tan pill gradient (and its !important liquid-glass active state) is
+   overridden for EVERY tab/button type: segmented inset track, raised
+   active thumb, neu buttons. Same layout, look only. */
+.ps-tabs,.tk-tabs,.tabs-s{
+  background:var(--bg)!important;border:1px solid transparent!important;
+  border-radius:999px!important;padding:4px!important;box-shadow:var(--inset)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ps-tab,.tk-tabs button,.tabs-s button{
+  background:transparent!important;background-image:none!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  box-shadow:none!important;color:var(--dim)!important;font-weight:600}
+.ps-tab:hover,.tk-tabs button:hover,.tabs-s button:hover{
+  background:transparent!important;color:var(--txt)!important}
+.ps-tab.on,.tk-tabs button.on,.tabs-s button.on{
+  background:var(--bg)!important;background-image:none!important;color:var(--acc2)!important;
+  border-color:transparent!important;box-shadow:var(--raised-sm)!important;font-weight:750}
+/* toolbar tool buttons: flat on the neu field, inset when active */
+.tb{background:transparent!important;background-image:none!important;
+  border:1px solid transparent!important;box-shadow:none!important;color:var(--dim)!important}
+.tb:hover{background:var(--bg)!important;color:var(--txt)!important;box-shadow:var(--raised-sm)!important}
+.tb.active,#rulerBtn.active,#psBtn.active,#brandBtn.active,#quietBtn.on{
+  background:var(--bg)!important;background-image:none!important;color:var(--acc)!important;
+  border-color:transparent!important;box-shadow:var(--inset)!important}
+.tb.wide{background:var(--bg)!important;box-shadow:var(--raised-sm)!important;color:var(--txt)!important}
+/* every other button: neu raised, no tan gradient, inset on press */
+.btn,.chip,.b,.qc,.gate-b,.icon-btn,.mini,.ov-q button,.ruler-menu button{
+  background:var(--bg)!important;background-image:none!important;color:var(--txt)!important;
+  border:1px solid rgba(255,255,255,.4)!important;box-shadow:var(--raised-sm)!important}
+[data-theme=dark] .btn,[data-theme=dark] .chip,[data-theme=dark] .b,[data-theme=dark] .qc,
+[data-theme=dark] .gate-b,[data-theme=dark] .icon-btn,[data-theme=dark] .mini,
+[data-theme=dark] .ov-q button,[data-theme=dark] .ruler-menu button{border-color:rgba(255,255,255,.05)!important}
+.btn:hover,.chip:hover,.b:hover,.qc:hover,.gate-b:hover,.icon-btn:hover,.mini:hover{
+  background:var(--bg)!important;color:var(--acc2)!important}
+.btn:active,.chip:active,.b:active,.qc:active,.icon-btn:active,.mini:active,
+.qc.on,.ov-q button.on{box-shadow:var(--inset)!important;color:var(--acc)!important}
+.chip.ghost{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.ruler-menu button{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.ruler-menu button:hover{background:var(--bg)!important;box-shadow:var(--raised-sm)!important}
+.btn.pri,.save,#ovSave{background:#23272f!important;background-image:none!important;color:#f4f6f8!important}
+[data-theme=dark] .btn.pri,[data-theme=dark] .save,[data-theme=dark] #ovSave{
+  background:#eceef2!important;color:#23272f!important}
+.btn.bad{background:#b4232e!important;color:#fff!important}
+body.slow .tb,body.slow .ps-tab,body.slow .tk-tabs button,body.slow .tabs-s button,
+body.quiet .tb{box-shadow:none!important}

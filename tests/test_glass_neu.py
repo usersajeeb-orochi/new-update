@@ -27,3 +27,13 @@ def test_segmented_track_glass_sidebar_neu_rest():
     assert rail.count('class="ric"') == 11 and "<span>" not in rail  # SVG icons, no emoji
     js = src("nab_ui", "main.js")
     assert "moveRailThumb" in js
+
+def test_tab_buttons_no_tan():
+    css = src("nab_ui", "glassneu.css")
+    tail = css.split("v3.1.10: tab buttons")[1]
+    for sel in (".ps-tab", ".tk-tabs button", ".tabs-s button", ".tb.active", ".btn", ".chip"):
+        assert sel in tail
+    assert "background-image:none!important" in tail
+    assert "var(--inset)!important" in tail and "var(--raised-sm)!important" in tail
+    pdf = src("nab_ui", "pdfmaker.html")
+    assert 'id="neuTabs"' in pdf and "#tabs button.on" in pdf.split('id="neuTabs"')[1]
