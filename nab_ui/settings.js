@@ -58,7 +58,7 @@
     $("#o_upold", d).onclick = async () => { const r = await api("upload_days"); const days = r.days || [];
       C.modal("<h3>Upload older days</h3><p class='sub'>Files already on Drive are skipped.</p><label class='row'><input type='checkbox' id='uAll'> All days</label><div style='max-height:260px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px'>" + days.map(x => "<label class='row'><input type='checkbox' class='uD' value='" + x + "'> " + x + "</label>").join("") + "</div><div class='modal-actions'><button class='btn' id='uNo'>Cancel</button><button class='btn pri' id='uGo'>Upload</button></div>", (c, close) => {
         $("#uNo").onclick = close; $("#uGo").onclick = async () => { const sel = $("#uAll").checked ? ["all"] : Array.from(c.querySelectorAll(".uD:checked")).map(x => x.value); const x = await api("upload_dates", { dates: sel }); close(); toast(x.ok ? "Upload started" : x.error, x.ok ? "ok" : "error", 3000); }; }); };
-    $("#o_dt", d).onclick = async () => { const r = await api("drive_test"); $("#o_msg", d).textContent = r.ok ? " Drive OK" : " " + (r.error || "failed"); };
+    $("#o_dt", d).onclick = async () => { const r = await api("drive_test"); $("#o_msg", d).textContent = r.ok ? "\u2713 Drive OK" : "\u2717 " + (r.error || "failed"); };
   }
   S.r_general = r_general;
 
@@ -113,11 +113,11 @@
     const pull = async () => {
       if (!$("#dtB")) { clearInterval(detTimer); return; }
       const r = await api("detect_log");
-      $("#dtS").textContent = r.win32 ? "Windows access OK" : "No Windows access (detection off)"; $("#dtE").textContent = r.tab_ext ? "Tab extension: sending URLs " : "Tab extension: no URL received yet";
+      $("#dtS").textContent = r.win32 ? "Windows access OK" : "No Windows access (detection off)"; $("#dtE").textContent = r.tab_ext ? "Tab extension: sending URLs \u2713" : "Tab extension: no URL received yet";
       const ts = r.tab_server || {}; $("#dtT").textContent = "Listener: " + (ts.status || "?") + (ts.clients ? " · " + ts.clients + " browser connected" : " · no browser connected");
       const mo = r.mon; $("#dtM").textContent = mo ? ("Monitor alive · clipboard #" + mo.seq + (mo.img ? " (image)" : "") + " · window: " + (mo.title || "NAB/none")) : "Monitor: not running yet";
       $("#dtL").textContent = "Log file: " + (r.log_file || "");
-      $("#dtB").innerHTML = (r.rows || []).slice().reverse().map(x => `<tr><td>${esc(x.t)}</td><td>${esc(x.title)}</td><td>${esc(x.url)}</td><td>${x.clip ? (x.img ? " image" : "copy") : ""}</td><td>${x.paper ? " " + esc(x.paper) + " <i>(" + esc(x.how) + ")</i>" : "—"}</td></tr>`).join("");
+      $("#dtB").innerHTML = (r.rows || []).slice().reverse().map(x => `<tr><td>${esc(x.t)}</td><td>${esc(x.title)}</td><td>${esc(x.url)}</td><td>${x.clip ? (x.img ? "\u{1F5BC} image" : "copy") : ""}</td><td>${x.paper ? "\u2705 " + esc(x.paper) + " <i>(" + esc(x.how) + ")</i>" : "—"}</td></tr>`).join("");
     };
     d.insertAdjacentHTML("afterbegin", '<div class="row"><button class="btn pri" id="dtTest">Detection test</button><button class="btn" id="dtGuide">Setup guide</button></div>');
     $("#dtTest", d).onclick = () => EXTRAS.detectTest(); $("#dtGuide", d).onclick = () => EXTRAS.guide();
@@ -130,7 +130,7 @@
     hd(b, t("quicksave"), "Press the key in the Clip screen to arm that category. Then type the metadata line and press Enter.");
     const paths = allPaths(), qs = S.cur.quick_saves || {};
     const d = card(b, "", QKEYS.map(k => `<div class="kv"><span>${k}</span><select data-k="${k}" style="height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surf2);color:var(--txt)"><option value="">—</option>${paths.map(p => `<option ${qs[k] === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select><span></span></div>`).join("") + '<div class="row"><button class="btn pri" id="qS">Save</button></div>');
-    $("#qS", d).onclick = async () => { const m = {}; $$("select", d).forEach(s => { if (s.value) m[s.dataset.k] = s.value; }); await api("set_quick_saves", { map: m }); toast("Quick-save keys saved "); };
+    $("#qS", d).onclick = async () => { const m = {}; $$("select", d).forEach(s => { if (s.value) m[s.dataset.k] = s.value; }); await api("set_quick_saves", { map: m }); toast("Quick-save keys saved \u2713"); };
   };
 
   // ───── Shortcuts ─────
@@ -146,7 +146,7 @@
     const hk = S.cur.hotkeys || {};
     const d = card(b, "", KEYS.map(([k, n]) => `<div class="kv"><span>${esc(n)}</span><input readonly data-h="${k}" value="${esc(hk[k] || "")}"><span></span></div>`).join("") + '<div class="row"><button class="btn pri" id="hS">Save</button></div>');
     $$("input[data-h]", d).forEach(i => i.onkeydown = (e) => { e.preventDefault(); e.stopPropagation(); const v = tkFromEvent(e); if (!v) return; i.value = v; });
-    $("#hS", d).onclick = async () => { const m = {}; $$("input[data-h]", d).forEach(i => m[i.dataset.h] = i.value); await api("set_hotkeys", { map: m }); await window.MAIN.reload(); toast("Shortcuts saved "); };
+    $("#hS", d).onclick = async () => { const m = {}; $$("input[data-h]", d).forEach(i => m[i.dataset.h] = i.value); await api("set_hotkeys", { map: m }); await window.MAIN.reload(); toast("Shortcuts saved \u2713"); };
   };
 
   // ───── Tab → paper rules ─────
@@ -159,7 +159,7 @@
     const add = (k, v) => { const tr = document.createElement("tr"); tr.innerHTML = `<td><input class="k" value="${esc(k)}"></td><td><select class="v" style="height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--txt)">${papers.map(p => `<option value="${esc(p)}" ${p === v ? "selected" : ""}>${esc(C.clean(p))}</option>`).join("")}</select></td><td><button class="btn" style="height:28px;padding:0 10px">${ICONS.svg("x")}</button></td>`; tr.querySelector("button").onclick = () => tr.remove(); $("#rb", d).appendChild(tr); };
     rows.forEach(([k, v]) => add(k, v));
     $("#rA", d).onclick = () => add("", papers[0] || "");
-    $("#rS", d).onclick = async () => { const o = {}; $$("#rb tr", d).forEach(tr => { const k = tr.querySelector(".k").value.trim(), v = tr.querySelector(".v").value; if (k) o[k] = v; }); await api("set_mappings", { map: o }); toast("Rules saved "); };
+    $("#rS", d).onclick = async () => { const o = {}; $$("#rb tr", d).forEach(tr => { const k = tr.querySelector(".k").value.trim(), v = tr.querySelector(".v").value; if (k) o[k] = v; }); await api("set_mappings", { map: o }); toast("Rules saved \u2713"); };
     $("#rT", d).oninput = C.debounce(async () => { const r = await api("explain", { text: $("#rT", d).value }); $("#rE", d).textContent = r.text || ""; }, 250);
   };
 
@@ -173,7 +173,7 @@
     $("#cA", d).onclick = () => add("", []);
     $("#cS", d).onclick = async () => {
       const o = {}; $$("#cb tr", d).forEach(tr => { const k = tr.querySelector(".k").value.trim(); if (k) o[k] = tr.querySelector(".v").value.split(",").map(x => x.trim()).filter(Boolean); });
-      await api("set_categories", { cats: o }); toast("Categories saved ");
+      await api("set_categories", { cats: o }); toast("Categories saved \u2713");
     };
   };
 
@@ -184,7 +184,7 @@
     card(b, "In use", Object.keys(sm).map(k => `<div class="kv"><span>${esc(k)}</span><span class="tag">${esc(sm[k])}</span><span></span></div>`).join(""));
     const F = [["drive_folder_id", "Drive folder ID"], ["sheet_id", "Tracker sheet ID"], ["cloud_url", "Cloud URL"], ["google_key_path", "Google key file path"], ["telegram_token", "Telegram token"]];
     const d = card(b, t("advanced"), F.map(([k, n]) => `<div class="kv"><span>${n}</span><input data-c="${k}" value="${esc(r.overrides[k] || "")}" placeholder="${esc((r.builtin && r.builtin[k]) || "built-in")}" ${k === "telegram_token" ? 'type="password"' : ""}><span></span></div>`).join("") + `<div class="row"><button class="btn pri" id="cnS">Save</button><button class="btn bad" id="cnR">${esc(t("reset_builtin"))}</button></div><p class="sub">Leave a box empty to use the built-in value.</p>`);
-    const done = (x) => toast(x.restart ? "Saved — restart NAB to apply" : "Saved ");
+    const done = (x) => toast(x.restart ? "Saved — restart NAB to apply" : "Saved \u2713");
     $("#cnS", d).onclick = async () => { const v = {}; $$("input[data-c]", d).forEach(i => v[i.dataset.c] = i.value.trim()); done(await api("connections_set", { values: v })); };
     $("#cnR", d).onclick = async () => { done(await api("connections_set", { reset: true })); render(); };
   };
@@ -199,9 +199,9 @@
       <p class="hint">NAB must be open on this PC. Claude asks the NAB owner once, in Telegram (Allow / Deny). /claudeoff in Telegram cuts every Claude off.</p>
       <h4>Connect in 3 steps</h4>
       <ol class="hint"><li>In Claude open <b>Settings → Connectors → Add custom connector</b>.</li><li>Paste this address: <code>${esc(r.cloud_url || "(cloud address missing)")}</code> <button class="btn" id="clUrl">Copy address</button></li><li>Press <b>Connect</b>. The owner taps <b>Allow</b> in Telegram, and Claude is connected for good.</li></ol>`);
-    $("#clCl", o).onchange = async (e) => { await api("claude_set", { cloud: e.target.checked }); toast(e.target.checked ? "Claude can read NAB " : "Claude connection off"); render(); };
-    $("#clWr", o).onchange = async (e) => { await api("claude_set", { write: e.target.checked }); toast(e.target.checked ? "Write access on " : "Write access off"); };
-    $("#clUrl", o).onclick = async () => { try { await navigator.clipboard.writeText(r.cloud_url); toast("Address copied "); } catch (e) { toast("Could not copy"); } };
+    $("#clCl", o).onchange = async (e) => { await api("claude_set", { cloud: e.target.checked }); toast(e.target.checked ? "Claude can read NAB \u2713" : "Claude connection off"); render(); };
+    $("#clWr", o).onchange = async (e) => { await api("claude_set", { write: e.target.checked }); toast(e.target.checked ? "Write access on \u2713" : "Write access off"); };
+    $("#clUrl", o).onclick = async () => { try { await navigator.clipboard.writeText(r.cloud_url); toast("Address copied \u2713"); } catch (e) { toast("Could not copy"); } };
     const d = card(b, "This PC only (advanced)", `
       ${chk("clOn", "Also allow a local connection on this PC", r.enabled)} <span class="tag">${r.running ? "on · port " + r.port : (r.enabled ? "not running" : "off")}</span>
       ${r.error ? `<p class="hint" style="color:var(--bad,#e66)">${esc(r.error)}</p>` : ""}
@@ -210,10 +210,10 @@
       <button class="btn" id="clDesk" ${r.enabled ? "" : "disabled"}>Add NAB to Claude Desktop</button>
       <button class="btn" id="clCode" ${r.enabled ? "" : "disabled"}>Copy Claude Code command</button>
       <button class="btn" id="clNew">Make a new secret key</button>`);
-    $("#clOn", d).onchange = async (e) => { const x = await api("claude_set", { enabled: e.target.checked }); toast(x.enabled ? "Local connection on " : "Local connection off"); render(); };
-    $("#clRep", d).onchange = async (e) => { await api("claude_set", { reports: e.target.checked }); toast("Saved "); };
+    $("#clOn", d).onchange = async (e) => { const x = await api("claude_set", { enabled: e.target.checked }); toast(x.enabled ? "Local connection on \u2713" : "Local connection off"); render(); };
+    $("#clRep", d).onchange = async (e) => { await api("claude_set", { reports: e.target.checked }); toast("Saved \u2713"); };
     $("#clDesk", d).onclick = async () => { const x = await api("claude_desktop"); toast(x.text || (x.ok ? "Done" : "Failed")); };
-    $("#clCode", d).onclick = async () => { try { await navigator.clipboard.writeText(r.code_cmd); toast("Command copied "); } catch (e) { toast("Could not copy"); } };
+    $("#clCode", d).onclick = async () => { try { await navigator.clipboard.writeText(r.code_cmd); toast("Command copied \u2713"); } catch (e) { toast("Could not copy"); } };
     $("#clNew", d).onclick = async () => { await api("claude_set", { regen: true }); toast("New key made. Add NAB to Claude Desktop again."); render(); };
   };
 
@@ -310,8 +310,8 @@
     hd(b, t("sync"), "One PC (the owner) uploads the settings. Every other PC downloads them automatically, so a new install is ready with no setup.");
     const s = S.cur.sync || {};
     const d = card(b, "", `<div class="row"><span class="tag">${s.started ? (s.no_drive ? "No Drive" : s.offline ? "Offline" : "OK") : "Not started"}</span><span>${esc(s.time || "")}</span></div>
-      ${s.pulled && s.pulled.length ? `<div class="row"> ${esc(s.pulled.join(", "))}</div>` : ""}${s.pushed && s.pushed.length ? `<div class="row"> ${esc(s.pushed.join(", "))}</div>` : ""}${s.conflicts && s.conflicts.length ? `<div class="row"> ${esc(s.conflicts.join(", "))}</div>` : ""}
-      ${s.awaiting && s.awaiting.length ? `<div class="row"> Waiting for your Telegram approval to upload: ${esc(s.awaiting.join(", "))}</div>` : ""}
+      ${s.pulled && s.pulled.length ? `<div class="row">\u2B07 ${esc(s.pulled.join(", "))}</div>` : ""}${s.pushed && s.pushed.length ? `<div class="row">\u2B06 ${esc(s.pushed.join(", "))}</div>` : ""}${s.conflicts && s.conflicts.length ? `<div class="row">\u26A0 ${esc(s.conflicts.join(", "))}</div>` : ""}
+      ${s.awaiting && s.awaiting.length ? `<div class="row">\u23F3 Waiting for your Telegram approval to upload: ${esc(s.awaiting.join(", "))}</div>` : ""}
       <div class="row"><span class="tag">${s.role && s.role.role === "owner" ? "Owner: this PC uploads" : "Follower: this PC only downloads"}</span>${s.role_pending ? "<span>Waiting for your Telegram approval…</span>" : ""}</div>
       <div class="row"><button class="btn" id="syO">${s.role && s.role.role === "owner" ? "Make this PC a follower" : "Make this PC the owner"}</button></div>
       <div class="kv"><span>Settings ID (optional)</span><input id="syI" value="${esc((s.role && s.role.id) || "")}" placeholder="empty = shared main settings"><button class="btn" id="syIs">Use ID</button></div>
@@ -340,7 +340,7 @@
     $$("tr[data-p]", d).forEach(tr => $$("[data-k]", tr).forEach(el => el.onchange = async () => {
       const k = el.dataset.k; let v = el.type === "checkbox" ? el.checked : el.value;
       if (k === "autotrim") v = v === "" ? null : v === "1"; if (["out_width", "target_kb", "ppi"].includes(k)) v = Number(v || 0);
-      const x = await api("paper_defaults_set", { paper: tr.dataset.p, [k]: v }); if (x.ok) toast("Saved ", "ok", 900); else toast(x.error || "Failed", "warn", 2500);
+      const x = await api("paper_defaults_set", { paper: tr.dataset.p, [k]: v }); if (x.ok) toast("Saved \u2713", "ok", 900); else toast(x.error || "Failed", "warn", 2500);
     }));
     card(b, "Smart trim", chk("pd_trim", "Trim empty margins as soon as a clip is pasted (all papers, unless set above)", r.smart_trim)); bindOpt(b, { pd_trim: "smart_trim" });
   };
@@ -402,8 +402,8 @@
     hd(b, t("backups"), "NAB keeps a copy of your settings (paper list, categories, rules, shortcuts) — once a day, and after every update. Restore one if something ever gets lost.");
     const r = await api("backups");
     const d = card(b, "", `<div class="row"><button class="btn pri" id="bkNow">Back up now</button><span class="tag">${esc(r.dir || "")}</span></div><table class="t"><tbody>${(r.backups || []).map(x => `<tr><td>${esc(x.name)}</td><td>${x.kb} KB</td><td><button class="btn" data-n="${esc(x.name)}">Restore</button></td></tr>`).join("") || "<tr><td>No backups yet.</td></tr>"}</tbody></table>`);
-    $("#bkNow", d).onclick = async () => { const x = await api("backup_now"); toast(x.ok ? "Backup saved " : (x.error || "Failed"), x.ok ? "ok" : "warn", 1800); render(); };
-    $$("[data-n]", d).forEach(bt => bt.onclick = () => C.modal("<h3>Restore this backup?</h3><p>Your current settings are backed up first, then replaced by <b>" + esc(bt.dataset.n) + "</b>.</p><div class='modal-actions'><button class='btn' id='mNo'>Cancel</button><button class='btn pri' id='mYes'>Restore</button></div>", (c, close) => { $("#mNo").onclick = close; $("#mYes").onclick = async () => { close(); const x = await api("backup_restore", { name: bt.dataset.n }); toast(x.ok ? "Restored " : (x.error || "Failed"), x.ok ? "ok" : "error", 2500); MAIN.reload(); }; }));
+    $("#bkNow", d).onclick = async () => { const x = await api("backup_now"); toast(x.ok ? "Backup saved \u2713" : (x.error || "Failed"), x.ok ? "ok" : "warn", 1800); render(); };
+    $$("[data-n]", d).forEach(bt => bt.onclick = () => C.modal("<h3>Restore this backup?</h3><p>Your current settings are backed up first, then replaced by <b>" + esc(bt.dataset.n) + "</b>.</p><div class='modal-actions'><button class='btn' id='mNo'>Cancel</button><button class='btn pri' id='mYes'>Restore</button></div>", (c, close) => { $("#mNo").onclick = close; $("#mYes").onclick = async () => { close(); const x = await api("backup_restore", { name: bt.dataset.n }); toast(x.ok ? "Restored \u2713" : (x.error || "Failed"), x.ok ? "ok" : "error", 2500); MAIN.reload(); }; }));
   };
 
   // ───── About ─────
@@ -453,7 +453,7 @@
       <tr><td><kbd>M</kbd> / <kbd>L</kbd> / <kbd>W</kbd></td><td>Rectangle / free-hand / magic-wand selection</td></tr>
       <tr><td><kbd>C</kbd> · <kbd>E</kbd> · <kbd>H</kbd> · <kbd>R</kbd></td><td>Crop · erase to white · highlight · redact black (on the selection)</td></tr>
       <tr><td><kbd>B</kbd></td><td>Eraser brush ( <kbd>[</kbd> <kbd>]</kbd> = size )</td></tr>
-      <tr><td><kbd>S</kbd> ()</td><td><b>Clone stamp</b> — the "surgical" tool: <kbd>Alt</kbd>+click the clean spot to copy from, then paint over what you want to hide</td></tr>
+      <tr><td><kbd>S</kbd> (\u2398)</td><td><b>Clone stamp</b> — the "surgical" tool: <kbd>Alt</kbd>+click the clean spot to copy from, then paint over what you want to hide</td></tr>
       <tr><td><kbd>V</kbd></td><td>Move / resize layers or the selection</td></tr>
       <tr><td><kbd>T</kbd></td><td>Text</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd> / <kbd>E</kbd> / <kbd>L</kbd></td><td>Trim margins · pad · clean</td></tr>
@@ -483,7 +483,7 @@
         <li>Leave NAB open — the 4th step in NAB turns green by itself, and the dot at the bottom right becomes green.</li>
       </ol>
       ${im("ext1", "Steps 1–2: Developer mode")}${im("ext2", "Step 3: Load unpacked")}${im("ext3", "Step 4: pick the folder — the extension appears")}
-      <ul><li><b>Chrome shows “Disable developer mode extensions” at start-up:</b> click the  or “Keep”; do not disable it. This message is normal for extensions loaded this way.</li><li><b>Dot stays red/grey:</b> keep NAB running, reload the e-paper tab, and check the extension is switched on in <code>chrome://extensions</code>. If you moved or deleted the folder, run the setup again.</li><li><b>Using both Chrome and Edge:</b> do the steps once in each browser (choose it in the list).</li><li>The extension only sends the tab address to NAB on this PC (127.0.0.1). Nothing goes online.</li></ul>
+      <ul><li><b>Chrome shows “Disable developer mode extensions” at start-up:</b> click the \u2715 or “Keep”; do not disable it. This message is normal for extensions loaded this way.</li><li><b>Dot stays red/grey:</b> keep NAB running, reload the e-paper tab, and check the extension is switched on in <code>chrome://extensions</code>. If you moved or deleted the folder, run the setup again.</li><li><b>Using both Chrome and Edge:</b> do the steps once in each browser (choose it in the list).</li><li>The extension only sends the tab address to NAB on this PC (127.0.0.1). Nothing goes online.</li></ul>
       <h4>7. Tracker, PDF, Search</h4><p>Tracker marks which papers arrived today and fills the sheet; PDF makes a PDF from the day's clips; Search finds clips by text (OCR).</p>
       ${im("tracker", "Tracker")}
       <h4>8. If something is wrong</h4><ul><li>No logo: Settings → Papers shows how many were found and where NAB looks.</li><li>Paper not detected: Settings → Detection shows the window title and address NAB received.</li><li>Setup guide: Settings → About → Run setup guide, or click the coloured dot at the bottom right (green = browser extension connected).</li><li>Unsaved clips survive a crash — NAB offers to restore them at the next start. Settings are backed up daily (Settings → Backups).</li><li>The log file <code>Documents\nab_log.txt</code> is temporary (reset at every start, max 200 KB).</li></ul>

@@ -98,7 +98,7 @@
   function draw(r, auto) {
     const bad = r.steps.find(s => !s.ok), cur = bad || null;
     const list = r.steps.map(s => `<div class="fr-step"><span class="fr-ic">${s.ok ? ICONS.svg("checkc") : (cur && cur.id === s.id ? ICONS.svg("right") : ICONS.svg("circle"))}</span><div><b>${esc(s.title)}${s.detail ? " — <span style='font-weight:500;color:var(--dim)'>" + esc(s.detail) + "</span>" : ""}</b>${!s.ok && cur && cur.id === s.id ? `<small>${esc(s.why)}</small><div class="fr-fix" style="margin-top:6px"><b style="font-weight:600">What to do:</b> ${esc(s.fix)}${extra(s)}</div>` : ""}</div></div>`).join("");
-    modal(`<h3>Setup guide</h3><p class="sub">${bad ? "NAB found something that is not set up yet. I'll walk you through it." : "Everything is set up "}</p>${list}<div class="modal-actions"><button class="btn" id="frSkip">${bad ? "Skip for now" : "Close"}</button><button class="btn" id="frRe">Check again</button>${bad && bad.id === "logos" ? '<button class="btn pri" id="frGo">Open Newspapers</button>' : ""}${bad && bad.id === "rules" ? '<button class="btn pri" id="frGo">Open rules</button>' : ""}${bad ? "" : '<button class="btn pri" id="frOk">Done</button>'}</div>`, (c, close) => {
+    modal(`<h3>Setup guide</h3><p class="sub">${bad ? "NAB found something that is not set up yet. I'll walk you through it." : "Everything is set up \u2713"}</p>${list}<div class="modal-actions"><button class="btn" id="frSkip">${bad ? "Skip for now" : "Close"}</button><button class="btn" id="frRe">Check again</button>${bad && bad.id === "logos" ? '<button class="btn pri" id="frGo">Open Newspapers</button>' : ""}${bad && bad.id === "rules" ? '<button class="btn pri" id="frGo">Open rules</button>' : ""}${bad ? "" : '<button class="btn pri" id="frOk">Done</button>'}</div>`, (c, close) => {
       $("#frSkip").onclick = () => { close(); api("firstrun_done"); };
       $("#frRe").onclick = async () => { const n = await api("firstrun"); close(); draw(n, auto); };
       const ok = $("#frOk"); if (ok) ok.onclick = () => { close(); api("firstrun_done"); };
@@ -129,7 +129,7 @@
   });
 
   // ───────────── missed-save guard / save info ─────────────
-  on("missed_save", (ev) => toast(" " + ev.n + " clip" + (ev.n > 1 ? "s are" : " is") + " still unsaved", "warn", 8000));
+  on("missed_save", (ev) => toast("\u23F0 " + ev.n + " clip" + (ev.n > 1 ? "s are" : " is") + " still unsaved", "warn", 8000));
   on("saved", (ev) => {
     const f = (ev.files || []); if (!f.length) return; const kb = Math.max.apply(null, f.map(x => x.kb || 0)); const el = $("#stSize"); if (!el) return;
     const tail = (f[0].scaled && f[0].scaled < 1 ? " · scaled " + Math.round(f[0].scaled * 100) + "%" : "") + (f[0].q ? " · q" + f[0].q : "");

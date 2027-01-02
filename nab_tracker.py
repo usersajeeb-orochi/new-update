@@ -858,7 +858,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             ])
             if errs:
                 self.after(0, lambda: self._status_lbl.configure(
-                    text=" " + " | ".join(errs), text_color=C_DANGER))
+                    text="Warning: " + " | ".join(errs), text_color=C_DANGER))
 
             # Lets the end-of-session dialog wait for the Sheets/Telegram
             # round-trip instead of closing NAB mid-write.
@@ -1456,7 +1456,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             ctk.CTkButton(row, text="▼", width=28, height=24, fg_color="#222",
                           hover_color="#333", font=ctk.CTkFont(size=11),
                           command=lambda i=i: self._move_paper(i, 1)).pack(side="right", padx=2)
-            ctk.CTkButton(row, text="", width=28, height=24,
+            ctk.CTkButton(row, text="x", width=28, height=24,
                           fg_color="#4A1A1A", hover_color="#6B1E1E",
                           font=ctk.CTkFont(size=11),
                           command=lambda p=paper: self._remove_paper(p)).pack(side="right", padx=(2,6))

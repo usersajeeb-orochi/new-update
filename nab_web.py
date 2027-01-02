@@ -88,7 +88,8 @@ def ui_dir():
 
 
 # endpoints usable before the Telegram approval has been granted
-OPEN_API = {"state_min", "login_begin", "login_precheck", "ping", "acct_login", "acct_google_begin", "acct_google_poll", "acct_google_cfg"}
+OPEN_API = {"state_min", "login_begin", "login_precheck", "ping", "acct_login", "acct_google_begin", "acct_google_poll", "acct_google_cfg",
+            "apply_update"}   # installs only an update that was already downloaded from the NAB GitHub release and digest-checked
 
 
 class _Img:

@@ -71,7 +71,7 @@ try:
 except ImportError:
     HAS_WIN32 = False
 
-APP_VERSION = "3.1.16"  # cloud sends login buttons itself: taps always reach the cloud
+APP_VERSION = "3.1.17"  # login fix ships: tests never call the live cloud, cloud clears old Telegram buttons, updates at the lock screen
 LOGO_FOLDER_NAME = "Logos"
 BG_FILE_NAME = "canvas_bg.png"
 BG_OPACITY = 0.4
