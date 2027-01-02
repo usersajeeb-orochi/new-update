@@ -61,11 +61,16 @@
     if (!cv) return;
     const len = horiz ? S.sw - 22 : S.sh - 22, thick = 22, d = dpr();
     if (len <= 0) return;
-    const cw = Math.round((horiz ? len : thick) * d), ch = Math.round((horiz ? thick : len) * d);
+    const w = horiz ? len : thick, h = horiz ? thick : len;
+    const cw = Math.round(w * d), ch = Math.round(h * d);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, len, thick);
+    const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0);
+    // Clear/fill the WHOLE strip (w x h): the left ruler is thick x len, so
+    // clearing len x thick left old cursor markers behind on every hover move
+    // and they piled up into dense blue stripes (owner report, 3.0.95).
+    g.clearRect(0, 0, w, h);
     const cs = getComputedStyle(document.documentElement);
-    g.fillStyle = cs.getPropertyValue("--surf") || "#131521"; g.fillRect(0, 0, len, thick);
+    g.fillStyle = cs.getPropertyValue("--surf") || "#131521"; g.fillRect(0, 0, w, h);
     if (!S.P) return;
     const unitPx = S.ruler.unit === "in" ? rulerPpi() : 1;          // real px per unit
     const pxPerUnit = scale() / S.P.k * unitPx;                      // screen px per unit
