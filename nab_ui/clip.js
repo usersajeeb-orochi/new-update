@@ -112,6 +112,15 @@
     drawRulers();
   }
   function toggleRulers() { S.ruler.on = !S.ruler.on; rulerSave(); syncRulers(); toast("Rulers " + (S.ruler.on ? "on" : "off") + " (Ctrl+R)", "", 1100); }
+  function setRulerUnit(u) { S.ruler.unit = u === "in" ? "in" : "px"; rulerSave(); syncRulers(); toast("Ruler unit: " + (S.ruler.unit === "in" ? "inch (" + rulerPpi() + " px/in)" : "pixels"), "", 1300); }
+  function rulerMenu(x, y) {
+    document.querySelectorAll(".ruler-menu").forEach(m => m.remove());
+    const m = document.createElement("div"); m.className = "ruler-menu";
+    m.innerHTML = '<button data-u="px">Pixels (px)</button><button data-u="in">Inches (in)</button>';
+    m.style.left = x + "px"; m.style.top = y + "px"; document.body.appendChild(m);
+    m.querySelectorAll("button").forEach(b => { if (b.dataset.u === S.ruler.unit) b.classList.add("on"); b.onclick = () => { setRulerUnit(b.dataset.u); m.remove(); }; });
+    setTimeout(() => document.addEventListener("pointerdown", function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("pointerdown", h); } }), 0);
+  }
   function itemFor(id) { return S.P && S.P.layout.find(i => i.id === id); }
   function hitLayer(x, y) {
     if (!S.P) return null; const [px, py] = toPrev(x, y);
@@ -333,7 +342,7 @@
     asRaf = requestAnimationFrame(tickAS);
   }
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".suggest,.card-float,.textbox")) return;
+    if (e.target.closest(".suggest,.card-float,.textbox,#rulerCorner,.ruler,.ruler-menu")) return;
     stage.focus(); const [x, y] = evPos(e);
     if (e.button === 1 || S.space) { S.drag = { kind: "pan", x, y, cx: S.V.cx, cy: S.V.cy }; stage.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (e.button !== 0 || !S.P) return;
@@ -435,7 +444,7 @@
     const s0 = scale(), px = (x - S.tx) / s0, py = (y - S.ty) / s0; S.V.z = nz; const s1 = scale();
     S.V.cx = (px - (x - S.sw / 2) / s1) / S.P.w; S.V.cy = (py - (y - S.sh / 2) / s1) / S.P.h; applyView(); hiresSoon();
   }, { passive: false });
-  stage.addEventListener("dblclick", () => { S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
+  stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner,.ruler")) return; S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
   window.addEventListener("resize", debounce(() => { measure(); applyView(); hiresSoon(); }, 100));
 
   // ───────────────────────── edits ─────────────────────────
@@ -817,7 +826,11 @@
   $$("#toolbar .tb[data-act]").forEach(b => b.onclick = () => applyAct(b.dataset.act));
   $("#undoBtn").onclick = () => layerCmd("undo"); $("#redoBtn").onclick = () => layerCmd("redo");
   $("#rulerBtn").onclick = toggleRulers;
-  rulerCorner.onclick = (e) => { e.stopPropagation(); S.ruler.unit = S.ruler.unit === "px" ? "in" : "px"; rulerSave(); syncRulers(); toast("Ruler unit: " + (S.ruler.unit === "in" ? "inch (" + rulerPpi() + " px/in)" : "pixels"), "", 1300); };
+  // Corner must stop pointerdown: the stage handler setPointerCapture()s on
+  // pointerdown, which retargets the click to the stage so onclick never fired.
+  rulerCorner.addEventListener("pointerdown", (e) => e.stopPropagation());
+  rulerCorner.onclick = (e) => { e.stopPropagation(); setRulerUnit(S.ruler.unit === "px" ? "in" : "px"); };
+  [rulerCorner, rulerTop, rulerLeft].forEach(el => { if (el) el.addEventListener("contextmenu", (e) => { e.preventDefault(); e.stopPropagation(); rulerMenu(e.clientX, e.clientY); }); });
   syncRulers();
   $("#fitBtn").onclick = () => { S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); };
   $("#pasteBtn").onclick = paste;
