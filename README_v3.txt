@@ -1,3 +1,6 @@
+v3.1.8
+  * PDF Maker: five small sidebar footer buttons (theme, accent, sound, command palette, About) moved into Settings > Appearance.
+
 v3.1.7
   * No emoji anywhere: every emoji removed from UI, toasts, dialogs and messages; icon-only buttons now use inline SVG, and icons.js converts any emoji arriving in data (paper names, backend messages) to SVG at runtime with a generic fallback. Guarded by tests/test_no_emoji.py (grep = 0).
 

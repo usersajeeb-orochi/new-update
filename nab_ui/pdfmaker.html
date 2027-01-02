@@ -638,7 +638,7 @@ body.dark .switch .track{background:#3a3b44}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== v2.1 premium: icon rail + panel, flame/blue, navy dark ===== */
-:root{--pri:#2563eb;--pri-h:#1d4ed8;--flame:#f97316;--bg:#f7f7f8;--side:#fff;--card:#fff;
+:root{--pri:#2563eb;--pri-h:#1d4ed8;--flame:#007aff;--bg:#f7f7f8;--side:#fff;--card:#fff;
  --text:#17171c;--sub:#6b7280;--border:#e7e7ea;--chip:#eef2ff;--radius:14px;
  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
  --ease:cubic-bezier(.2,.8,.25,1);--t:150ms}
@@ -683,7 +683,7 @@ body.dark #roBar .grp{background:#121826}
 .btn{border-radius:9px;transition:background var(--t) var(--ease),transform var(--t) var(--ease),box-shadow var(--t)}
 .btn:active{transform:scale(.97)}
 .btn.pri{background:linear-gradient(180deg,#2f6bf0,#2563eb);box-shadow:0 4px 14px rgba(37,99,235,.28)}
-#quickPdf{background:linear-gradient(180deg,#fb8c3c,#f97316)!important;box-shadow:0 6px 18px rgba(249,115,22,.32)}
+#quickPdf{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important}
 .card{border-radius:14px}
 .set-grid{gap:14px}
 #setDirty{display:none;align-items:center;gap:7px;color:var(--flame);font-weight:650;font-size:13px}
@@ -2930,6 +2930,7 @@ window.addEventListener("resize", () => { if (LB.open) lbLayout(); });
 /* ---------- Settings: grouped inset lists, loaded once ---------- */
 async function loadSettings(force) {
   if (S.settingsLoaded && !force) return;
+  const _row=$("#uiRow"),_foot=$("#sideFoot"); if(_row&&_foot&&_row.parentElement!==_foot)_foot.appendChild(_row);
   const r = await api("pdf_config"); const c = S.cfg = r.cfg;
   S.settingsLoaded = true;
   const sw = (id, on, label) =>
@@ -2938,6 +2939,9 @@ async function loadSettings(force) {
   $("#setBody").innerHTML = `
    <div class="large-title"><h2>Settings</h2><p>Archive, compression and report layout. Edits are kept until you save.</p></div>
    <div class="set-grid">
+    <div class="card"><h4>Appearance</h4>
+      <div id="appearSlot"></div>
+      <p class="sub">Theme, accent colour, sounds, command palette (Ctrl+K) and About.</p></div>
     <div class="card"><h4>Archive folder</h4>
       <p class="sub" style="margin-top:0">Current archive root — contains YYYY / Month / DD-MM-YYYY day folders (e.g. Documents\\Monitoring).</p>
       <div class="pathrow"><input id="cBase" style="flex:1" value="${esc(c.base_root || "")}"><button class="btn small" id="cBrowse">Browse…</button></div></div>
@@ -2964,6 +2968,7 @@ async function loadSettings(force) {
    <div class="set-foot"><button class="btn" id="cReset">Reset to defaults</button><span id="setDirty">Unsaved changes</span><span class="grow"></span>
      <button class="btn pri" id="cSave">Save settings</button></div>`;
   $("#setBody").addEventListener("input", () => { const d=$("#setDirty"); if(d) d.classList.add("show"); });
+  const _slot=$("#appearSlot"),_ui=$("#uiRow"); if(_slot&&_ui)_slot.appendChild(_ui);
   $("#cBrowse").onclick = async (ev) => {
     const chosen = await browseFolder($("#cBase").value, ev.currentTarget);
     if (chosen) $("#cBase").value = chosen;
@@ -4838,7 +4843,7 @@ body.dark .chip.on,body.dark .fchip.on,body.dark .seg button.on,body.dark .rail-
  border:1px solid rgba(255,255,255,.55)!important;border-radius:999px!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 32px -16px rgba(60,35,25,.75)!important;font-weight:750}
 #sidePrimary:hover,#roSave:hover,.btn.pri:hover{background:#2b201b!important}
-#quickPdf{background:linear-gradient(180deg,#ff9a52,#f97316 55%,#ea580c)!important;color:#fff!important;
+#quickPdf{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important;color:#1c1c1e!important;
  border:1px solid rgba(255,255,255,.7)!important;border-radius:999px!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 16px 34px -16px rgba(234,88,12,.8)!important;font-weight:800}
 .side-label{color:#8a6f62!important;letter-spacing:.12em;font-weight:750}
@@ -4934,12 +4939,13 @@ body.side-open #sidePanel{display:flex!important}
 #sidePrimary{background:#17120f!important;color:#fff8f2!important;border:1px solid #17120f!important;font-weight:700}
 body.dark #quickPdf{background:#fff1e8!important;color:#2b171d!important;border-color:#fff1e8!important}
 body.dark #sidePrimary{background:#17120f!important;color:#fff1e8!important;border-color:rgba(255,214,196,.35)!important}
-#densityRow,#sideFoot .appearRow{display:none!important}
+#densityRow,#sideFoot .appearRow,#sideFoot #uiRow{display:none!important}
+#appearSlot #uiRow{display:grid!important}
 #uiRow input[type=color]{padding:4px;background:rgba(255,255,255,.65)!important}
 
 `;document.head.appendChild(st);
 const tag=document.querySelector(".brand .tagline");
-if(tag)tag.textContent="Reorder \u2192 Save \u00b7 v2.4.1";const ap=document.getElementById("accentPick");if(ap&&ap.value.toLowerCase()==="#0071e3")ap.value="#8a5a44";
+if(tag)tag.textContent="Reorder \u2192 Save \u00b7 v2.4.1";const ap=document.getElementById("accentPick");if(ap&&ap.value.toLowerCase()==="#0071e3")ap.value="#007aff";
 })();
 </script>
 <script>/* liquid glass tabs */(function(){const st=document.createElement("style");st.id="liquidGlass";st.textContent=`
@@ -4957,5 +4963,17 @@ body.dark .pdf-item.on{background:linear-gradient(180deg,rgba(255,255,255,.30),r
 #quickPdf{background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;color:#1c1c1e!important;border:1px solid rgba(255,255,255,.8)!important;box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(31,38,52,.12)!important;backdrop-filter:blur(16px) saturate(180%)}
 #sidePrimary,#roSave,.btn.pri{background:rgba(28,28,30,.88)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(0,0,0,.18)!important}
 body.perf #tabs.seg,body.perf .seg{backdrop-filter:none;-webkit-backdrop-filter:none}
-`;document.head.appendChild(st);const t=document.querySelector(".brand .tagline");if(t)t.textContent="Reorder \u2192 Save \u00b7 v2.4.2";const ap=document.getElementById("accentPick");if(ap)ap.value="#007aff";document.querySelectorAll("img.app-icon").forEach(i=>{const d=document.createElement("span");d.className="app-icon";d.style.cssText="display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(31,38,52,.12);color:#1c1c1e;border-radius:11px";d.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>';i.replaceWith(d)});})();</script>
+`;document.head.appendChild(st);const t=document.querySelector(".brand .tagline");if(t)t.textContent="Reorder \u2192 Save \u00b7 v2.4.3";const ap=document.getElementById("accentPick");if(ap)ap.value="#007aff";document.querySelectorAll("img.app-icon").forEach(i=>{const d=document.createElement("span");d.className="app-icon";d.style.cssText="display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(31,38,52,.12);color:#1c1c1e;border-radius:11px";d.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>';i.replaceWith(d)});})();</script>
+
+<script>/* modern glass buttons: theme-fit, no orange/chocolate */(function(){const st=document.createElement("style");st.id="glassButtons";st.textContent=`
+.btn,#quickPdf,#uiRow .btn,.chip,.fchip{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important;color:#1c1c1e!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:999px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 6px 18px rgba(31,38,52,.10)!important;backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%)}
+.btn:hover,#quickPdf:hover,.chip:hover{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.45))!important}
+.btn:active{transform:scale(.98)}
+.btn.pri,#sidePrimary,#roSave{background:linear-gradient(180deg,rgba(58,58,60,.92),rgba(28,28,30,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px rgba(0,0,0,.20)!important}
+.btn:disabled{opacity:.45}
+#uiRow .btn,#uiRow input[type=color]{border-radius:14px!important}
+body.dark .btn,body.dark #quickPdf,body.dark #uiRow .btn,body.dark .chip,body.dark .fchip{background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.09))!important;color:#fff!important;border-color:rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.25)!important}
+body.dark .btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.15))!important}
+body.perf .btn,body.perf #quickPdf{backdrop-filter:none;-webkit-backdrop-filter:none}
+`;document.head.appendChild(st);})();</script>
 </body></html>
