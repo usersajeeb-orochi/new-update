@@ -466,7 +466,7 @@ class EngineBase:
             "autosave_enabled": False, "autosave_interval": 300,
             "daily_report_enabled": False, "daily_report_hour": 18,
             "smart_fit": True, "fit_target_kb": 500, "fit_big_kb": 780, "upload_enabled": False, "slow_mode": "auto",
-            "missed_guard": True, "missed_guard_s": 45, "ov_opacity": 100, "ov_snap": True,
+            "missed_guard": True, "missed_guard_s": 45, "ov_opacity": 100, "ov_snap": True, "pull_source": "",
         }
         self.daily_goal = 0
         self.daily_goal_notified = False

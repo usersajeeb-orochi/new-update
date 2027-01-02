@@ -55,7 +55,7 @@ def set_role(role=None, sid=None):
     _save_json(ROLE_FILE, d)
     return d
 
-LOCAL_ONLY_SETTINGS = {"base_root", "last_active_date", "current_streak", "daily_goal"}
+LOCAL_ONLY_SETTINGS = {"base_root", "pull_source", "last_active_date", "current_streak", "daily_goal"}
 LOCAL_ONLY_PDF = {"bg_image"}
 
 
