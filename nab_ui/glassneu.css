@@ -173,8 +173,8 @@ table.t td{border-bottom-color:var(--line)}
   box-shadow:inset -1px 0 0 rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.16)}
 /* the inset segmented track the thumb slides in */
 .rail::before{content:"";position:absolute;inset:8px 7px;border-radius:999px;
-  background:rgba(35,39,47,.055);pointer-events:none;
-  box-shadow:inset 3px 3px 8px rgba(163,170,184,.55),inset -3px -3px 8px rgba(255,255,255,.85)}
+  background:rgba(35,39,47,.07);pointer-events:none;
+  box-shadow:inset 2px 2px 6px rgba(163,170,184,.45),inset -2px -2px 6px rgba(255,255,255,.7)}
 [data-theme=dark] .rail::before{background:rgba(0,0,0,.16);
   box-shadow:inset 3px 3px 8px rgba(0,0,0,.5),inset -3px -3px 8px rgba(255,255,255,.08)}
 /* sliding glass thumb (moved by main.js to the active item) */
@@ -187,14 +187,20 @@ table.t td{border-bottom-color:var(--line)}
 [data-theme=dark] #railThumb{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.18));
   border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px -6px rgba(0,0,0,.6)}
 .rb{position:relative;z-index:1;height:54px;flex:none;justify-content:center;gap:5px;
-  padding:0;border-radius:999px;color:var(--dim);background:transparent;box-shadow:none;
+  padding:0;border-radius:999px;color:#5f6875;background:transparent;box-shadow:none;
   transition:color .15s}
-.rb .ric{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+.rb .ric{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;
   stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
 .rb small{font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1}
-.rb:hover{background:transparent;color:var(--txt)}
-.rb.active{background:transparent;color:var(--txt);box-shadow:none}
-.rb.active .ric{color:var(--txt)}
+.rb:hover{background:transparent;color:#2b3038}
+.rb.active{background:transparent;color:#1d2129;box-shadow:none}
+.rb.active .ric{color:#1d2129}
+[data-theme=dark] .rb{color:#9aa1ad}
+[data-theme=dark] .rb:hover,[data-theme=dark] .rb.active,[data-theme=dark] .rb.active .ric{color:#f2f4f7}
+/* depth layer must not touch rail icons: its teal drop-shadows made them
+   chunky dark-teal (owner screenshot 2027-01-02). Clean line icons only. */
+body.depth .rail .rb svg,body.depth .rail .rb .ic,body.depth .rail .rb:hover svg,
+body.depth .rail .rb.active svg{filter:none;animation:none;transform:none;transition:none}
 .rb.active small{font-weight:750}
 .rb:focus-visible{outline:2px solid rgba(var(--accrgb),.7);outline-offset:-2px}
 .rb[data-view=settings]{border-top:0;margin-top:0}

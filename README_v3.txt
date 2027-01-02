@@ -1,3 +1,6 @@
+v3.1.12
+  * Sidebar buttons fixed: depth layer teal drop-shadows removed from rail icons (they looked chunky dark-teal), clean thin neutral line icons + grey labels, black active, softer segmented track. Style 10 as picked.
+
 v3.1.11
   * Canvas empty state cleaned: instruction text removed, only a subtle icon remains.
 
