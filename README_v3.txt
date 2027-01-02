@@ -420,3 +420,4 @@ v3.0.48 - Phone queue: clips typed on the phone app (NAB Metadata) wait in a new
 
 v3.1.1
   * Team pull: Settings > General > Team pull — set the shared folder (Drive/OneDrive/network), one click copies new teammate clips into Monitoring preserving structure, duplicates skipped by hash, progress + report shown.
+3.1.2 - PDF Maker inside NAB: Reorder screen (drag pages, exclude, filter), Quick PDF - All Ready one-click, duplicate + blur detection badges, Save builds only that PDF, categories/newspaper order/combined PDFs/group-only in Settings. Reuses PDF Maker fingerprint logic.

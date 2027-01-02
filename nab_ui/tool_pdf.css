@@ -6,3 +6,13 @@
 .pd-prog div{height:100%;width:0;background:var(--acc);transition:width .25s}
 .pd-log{max-height:240px;overflow:auto;font-size:12px;display:flex;flex-direction:column;gap:3px;margin-top:8px}
 .pd-l.bad{color:var(--bad)}.pd-l.warn{color:var(--warn)}.pd-l.ok{color:var(--ok)}
+
+.pd-quick{font-weight:700}
+.pd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.pd-cell{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:6px;cursor:grab}
+.pd-cell.excl{opacity:.35}
+.pd-cell img{width:100%;height:170px;object-fit:contain;background:var(--surf2);border-radius:8px;pointer-events:none}
+.pd-name{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.pd-cat{font-size:11px;color:var(--mut)}
+.pd-badges{position:absolute;top:10px;left:10px;display:flex;gap:4px}
+.pd-x{position:absolute;top:8px;right:8px;border:1px solid var(--line);background:var(--surf);color:var(--txt);border-radius:99px;width:24px;height:24px;cursor:pointer}
