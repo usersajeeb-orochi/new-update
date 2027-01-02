@@ -126,6 +126,7 @@
         <span class="sep"></span>
         <button class="tb" id="fitBtn" title="Fit (Ctrl+0)">⤢</button>
         <span id="zoomTxt" class="zoomtxt">100%</span>
+        <button class="tb wide" id="rulerBtn" title="Rulers on / off (Ctrl+R). Click the corner square to switch px / inch">Ruler</button>
         <div class="grow"></div>
         <button class="tb wide" id="brandBtn" title="Logo + header line on / off (works in newspaper mode and Photoshop mode)">Logo</button>
         <button class="tb wide" id="psBtn" title="Photoshop mode: no logo, no header, free layers, one canvas per image (Ctrl+Alt+P)">Ps</button>
@@ -140,6 +141,7 @@
       <div class="stage" id="stage" tabindex="0">
         <div id="pageWrap" class="page-wrap"><img id="page" alt="" draggable="false"></div>
         <canvas id="ov"></canvas>
+        <canvas id="rulerTop" class="ruler ruler-top"></canvas><canvas id="rulerLeft" class="ruler ruler-left"></canvas><button id="rulerCorner" title="Ruler unit: click to switch px / inch">px</button>
         <div id="empty" class="empty">
           <div class="empty-ic">🗞</div>
           <b data-i18n="empty_title">Copy a clip from the ePaper</b>

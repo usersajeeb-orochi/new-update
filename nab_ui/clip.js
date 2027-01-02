@@ -38,10 +38,75 @@
     const s = scale(); S.tx = S.sw / 2 - S.V.cx * P.w * s; S.ty = S.sh / 2 - S.V.cy * P.h * s;
     wrap.style.transform = "translate(" + S.tx + "px," + S.ty + "px) scale(" + s + ")";
     $("#zoomTxt").textContent = Math.round(s * P.k * 100) + "%";
-    drawOv();
+    drawOv(); drawRulers();
   }
   const toPrev = (x, y) => { const s = scale(); return [(x - S.tx) / s, (y - S.ty) / s]; };
   const toView = (px, py) => { const s = scale(); return [px * s + S.tx, py * s + S.ty]; };
+
+  // ── Photoshop-style rulers: top + left, origin = page top-left (0,0) ──
+  // Units are REAL canvas pixels (preview coords / P.k); inch uses the paper's
+  // calibrated ppi when set, else 96. Redrawn only on view change / pointer move
+  // (rAF-throttled, two thin strips) so there is no per-frame cost while idle.
+  const rulerTop = $("#rulerTop"), rulerLeft = $("#rulerLeft"), rulerCorner = $("#rulerCorner");
+  S.ruler = { on: true, unit: "px", mx: -1, my: -1, raf: 0 };
+  try { const r0 = JSON.parse(localStorage.getItem("nab_ruler") || "{}"); if (r0.on === false) S.ruler.on = false; if (r0.unit === "in") S.ruler.unit = "in"; } catch (e) {}
+  function rulerSave() { try { localStorage.setItem("nab_ruler", JSON.stringify({ on: S.ruler.on, unit: S.ruler.unit })); } catch (e) {} }
+  function rulerPpi() { const ppi = S.st && S.st.paper_opts && +S.st.paper_opts.ppi; return ppi > 0 ? ppi : 96; }
+  function rulerStep(pxPerUnit) {  // nice major step with >=48 screen px between labels
+    const steps = S.ruler.unit === "in" ? [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50] : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+    for (const st of steps) if (st * pxPerUnit >= 48) return st;
+    return steps[steps.length - 1];
+  }
+  function drawRuler(cv, horiz) {
+    if (!cv) return;
+    const len = horiz ? S.sw - 22 : S.sh - 22, thick = 22, d = dpr();
+    if (len <= 0) return;
+    const cw = Math.round((horiz ? len : thick) * d), ch = Math.round((horiz ? thick : len) * d);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, len, thick);
+    const cs = getComputedStyle(document.documentElement);
+    g.fillStyle = cs.getPropertyValue("--surf") || "#131521"; g.fillRect(0, 0, len, thick);
+    if (!S.P) return;
+    const unitPx = S.ruler.unit === "in" ? rulerPpi() : 1;          // real px per unit
+    const pxPerUnit = scale() / S.P.k * unitPx;                      // screen px per unit
+    const origin = (horiz ? S.tx : S.ty) - 22;                       // screen pos of 0, in ruler coords
+    const step = rulerStep(pxPerUnit), minor = step / 5;
+    const first = Math.floor((0 - origin) / pxPerUnit / minor) * minor;
+    const last = (len - origin) / pxPerUnit;
+    g.strokeStyle = cs.getPropertyValue("--dim") || "#8f93ac"; g.fillStyle = g.strokeStyle;
+    g.font = "9px system-ui"; g.lineWidth = 1; g.beginPath();
+    for (let v = first; v <= last; v += minor) {
+      const pos = Math.round(origin + v * pxPerUnit) + .5;
+      if (pos < 0 || pos > len) continue;
+      const major = Math.abs(v / step - Math.round(v / step)) < 1e-6;
+      const t = major ? 9 : 4;
+      if (horiz) { g.moveTo(pos, thick); g.lineTo(pos, thick - t); } else { g.moveTo(thick, pos); g.lineTo(thick - t, pos); }
+      if (major) {
+        const label = S.ruler.unit === "in" ? String(Math.round(v * 100) / 100) : String(Math.round(v));
+        if (horiz) g.fillText(label, pos + 2, 9);
+        else { g.save(); g.translate(9, pos - 2); g.rotate(-Math.PI / 2); g.textAlign = "right"; g.fillText(label, 0, 0); g.restore(); }
+      }
+    }
+    g.stroke();
+    // cursor marker (Photoshop's moving tick on each ruler)
+    const m = (horiz ? S.ruler.mx : S.ruler.my) - 22;
+    if (m >= 0 && m <= len) {
+      g.strokeStyle = cs.getPropertyValue("--acc") || "#5b8cff"; g.beginPath();
+      if (horiz) { g.moveTo(m + .5, 0); g.lineTo(m + .5, thick); } else { g.moveTo(0, m + .5); g.lineTo(thick, m + .5); }
+      g.stroke();
+    }
+  }
+  function drawRulers() {
+    if (!S.ruler.on || S.ruler.raf) return;
+    S.ruler.raf = requestAnimationFrame(() => { S.ruler.raf = 0; if (S.ruler.on) { drawRuler(rulerTop, true); drawRuler(rulerLeft, false); } });
+  }
+  function syncRulers() {
+    stage.classList.toggle("no-rulers", !S.ruler.on);
+    const b = $("#rulerBtn"); if (b) b.classList.toggle("active", S.ruler.on);
+    if (rulerCorner) rulerCorner.textContent = S.ruler.unit;
+    drawRulers();
+  }
+  function toggleRulers() { S.ruler.on = !S.ruler.on; rulerSave(); syncRulers(); toast("Rulers " + (S.ruler.on ? "on" : "off") + " (Ctrl+R)", "", 1100); }
   function itemFor(id) { return S.P && S.P.layout.find(i => i.id === id); }
   function hitLayer(x, y) {
     if (!S.P) return null; const [px, py] = toPrev(x, y);
@@ -71,7 +136,7 @@
     try { r = await api("preview", { h: need, page: h.page, cols: h.cols, header: S.st ? S.st.settings.show_header : true, force: !!force }); } catch (e) { return; }
     if (id !== S.pendingFetch) return;
     $("#empty").classList.toggle("hidden", !r.empty);
-    if (r.empty) { S.P = null; pageEl.removeAttribute("src"); wrap.style.display = "none"; drawOv(); return; }
+    if (r.empty) { S.P = null; pageEl.removeAttribute("src"); wrap.style.display = "none"; drawOv(); drawRulers(); return; }
     const im = new Image();
     im.onload = () => {
       if (id !== S.pendingFetch) return;
@@ -303,6 +368,7 @@
   });
   stage.addEventListener("pointermove", (e) => {
     const [x, y] = evPos(e), d = S.drag;
+    if (S.ruler.on && (x !== S.ruler.mx || y !== S.ruler.my)) { S.ruler.mx = x; S.ruler.my = y; drawRulers(); }
     if (!d) {
       const lh = lhandleHit(x, y);
       if (lh) { stage.style.cursor = ({ nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", w: "ew-resize", e: "ew-resize" })[lh.k]; return; }
@@ -353,6 +419,7 @@
       await doEdit("move", { layer: sel.layer, shape: sel.shape, dx: d.dx, dy: d.dy, scale: d.scale, cut: !d.copy });
     }
   });
+  stage.addEventListener("pointerleave", () => { S.ruler.mx = S.ruler.my = -1; drawRulers(); });
   stage.addEventListener("wheel", (e) => {
     e.preventDefault(); if (!S.P) return;
     if (S.drag && S.drag.kind === "draw") {                      // mid-selection the wheel scrolls (Shift = sideways), it does not zoom
@@ -705,6 +772,7 @@
     if (ctrl && k.toLowerCase() === "x") { e.preventDefault(); if (needSel()) doEdit("cut", { layer: S.sel.layer, shape: S.sel.shape }); return; }
     if (ctrl && k.toLowerCase() === "d") { e.preventDefault(); return deselect(); }
     if (ctrl && k.toLowerCase() === "a") { e.preventDefault(); return selectAll(); }
+    if (ctrl && !e.shiftKey && !e.altKey && k.toLowerCase() === "r") { e.preventDefault(); return toggleRulers(); }
     if (ctrl && k === "0") { e.preventDefault(); S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); return; }
     if (ctrl && k === "1") { e.preventDefault(); if (S.P) { S.V.z = 1 / (fitScale() * S.P.k * dpr()) * dpr(); applyView(); hiresSoon(); } return; }
     if (ctrl && (k === "+" || k === "=")) { e.preventDefault(); S.V.z = Math.min(12, S.V.z * 1.25); applyView(); hiresSoon(); return; }
@@ -743,6 +811,9 @@
   $$("#toolbar .tb[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $$("#toolbar .tb[data-act]").forEach(b => b.onclick = () => applyAct(b.dataset.act));
   $("#undoBtn").onclick = () => layerCmd("undo"); $("#redoBtn").onclick = () => layerCmd("redo");
+  $("#rulerBtn").onclick = toggleRulers;
+  rulerCorner.onclick = (e) => { e.stopPropagation(); S.ruler.unit = S.ruler.unit === "px" ? "in" : "px"; rulerSave(); syncRulers(); toast("Ruler unit: " + (S.ruler.unit === "in" ? "inch (" + rulerPpi() + " px/in)" : "pixels"), "", 1300); };
+  syncRulers();
   $("#fitBtn").onclick = () => { S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); };
   $("#pasteBtn").onclick = paste;
   async function openFiles(files) {

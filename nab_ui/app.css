@@ -443,3 +443,12 @@ html.bg-hidden *,html.bg-hidden *::before,html.bg-hidden *::after{animation-play
 }
 
 #mfx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0;transition:opacity .25s}
+
+/* Photoshop-style canvas rulers (clip.js drawRulers) */
+.ruler{position:absolute;z-index:6;pointer-events:none;background:var(--surf);opacity:.96}
+.ruler-top{left:22px;top:0;height:22px;width:calc(100% - 22px);border-bottom:1px solid var(--line)}
+.ruler-left{left:0;top:22px;width:22px;height:calc(100% - 22px);border-right:1px solid var(--line)}
+#rulerCorner{position:absolute;left:0;top:0;width:22px;height:22px;z-index:7;background:var(--surf);border-right:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--dim);font-size:9px;font-weight:700;padding:0}
+#rulerCorner:hover{color:var(--txt);background:var(--surf2)}
+.stage.no-rulers .ruler,.stage.no-rulers #rulerCorner{display:none}
+#rulerBtn.active{background:var(--acc);color:#fff}

@@ -28,6 +28,7 @@ RULES = [
 ARCH = [
  ("UI serving", "nab_ui/*.html/js/css are served by nab_server at /s/<file>. The JS calls POST /api/<name> ; names map to engine/web methods (nab_web.py) or to tool methods <tool>_<method> -> nab_tools.TOOLS[tool].Tool.api_<method>."),
  ("Window", "pywebview main window + overlay (overlay.html) + pet/mascot window (pet.html). Start-up intro = intro.html with three.js bundle intro_3d.js (built with esbuild from nab_ui/intro_src)."),
+ ("Canvas rulers", "Clip canvas has Photoshop-style top+left rulers (3.0.95, clip.js drawRulers): real canvas px, origin page top-left, ticks follow zoom/pan, cursor markers, corner click px/inch (calibrated ppi else 96), Ctrl+R / Ruler button toggle, persisted in localStorage nab_ruler."),
  ("Selection model", "clip.js shapes: rect/ellipse/poly/not plus union{parts} and sub{base,cut}. Backend nab_core.make_mask/shape_bbox. Photoshop-like: Alt subtracts, Shift adds, picture auto-scrolls while dragging."),
  ("Visual layers", "depth.js/css (3D depth, savePulse, fly-to-folder, globe, book), room.js/css (spatial room, Ctrl+Alt+arrows), stars.js (star-map canvas #mfx now BEHIND the app, body.stars makes panels glass), polish.css (2026 look, spotlight, Nebula theme)."),
  ("AI chain", "nab_ai.chat: cloud /ai/chat (signed; Gemini then OpenRouter) -> Groq keys -> alt Gemini/Pollinations; cloud backoff _cloud_off. Riko = nab_riko.Brain -> nab_agent.Agent (READ_TOOLS auto, WRITE_TOOLS need confirm) -> nab_ai.chat. Riko learns notes locally (nab_learn)."),
