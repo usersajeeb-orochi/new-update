@@ -43,10 +43,10 @@ class TelegramAuth:
         rid = "s" + str(int(time.time() * 1000))[-9:]
         relay = nab_remote.available()
         TelegramAuth._sync_decisions.pop(rid, None)
-        text = (f"🔄 <b>NAB settings sync — upload request</b>\n\n💻 PC: <code>{PC_NAME}</code>\n"
-                f"📝 {summary}\n\n⏳ Auto-denied in {timeout}s.")
+        text = (f" <b>NAB settings sync — upload request</b>\n\n PC: <code>{PC_NAME}</code>\n"
+                f" {summary}\n\n Auto-denied in {timeout}s.")
         yes, no = ((f"nabS|{rid}|ok", f"nabS|{rid}|no") if relay else (f"nab_sync_ok_{rid}", f"nab_sync_no_{rid}"))
-        mid = _tg_send_callback_buttons(text, buttons=[("✅ Allow upload", yes), ("⛔ Deny", no)], chat_id=TG_CHAT_ID)
+        mid = _tg_send_callback_buttons(text, buttons=[(" Allow upload", yes), (" Deny", no)], chat_id=TG_CHAT_ID)
         if not mid:
             return None            # could not reach Telegram — caller retries later
         end = time.time() + timeout
@@ -57,10 +57,10 @@ class TelegramAuth:
                 if r:
                     d = (r[0] == "ok")
             if d is not None:
-                _tg_edit_message(TG_CHAT_ID, mid, text.split("\n\n⏳")[0] + ("\n\n✅ <b>Allowed</b>" if d else "\n\n⛔ <b>Denied</b>"))
+                _tg_edit_message(TG_CHAT_ID, mid, text.split("\n\n")[0] + ("\n\n <b>Allowed</b>" if d else "\n\n <b>Denied</b>"))
                 return d
             time.sleep(2 if relay else 1)
-        _tg_edit_message(TG_CHAT_ID, mid, text.split("\n\n⏳")[0] + "\n\n⏰ <b>Timed out</b> — not uploaded")
+        _tg_edit_message(TG_CHAT_ID, mid, text.split("\n\n")[0] + "\n\n <b>Timed out</b> — not uploaded")
         return False
 
     @staticmethod
@@ -78,10 +78,10 @@ class TelegramAuth:
         import nab_access as _na
         if _na.blocked_now(PC_NAME):
             _tg_send(
-                f"🚫 <b>Blocked PC attempted login</b>\n\n"
-                f"💻 PC: <code>{PC_NAME}</code>\n"
-                f"👤 User: <code>{user}</code>\n"
-                f"🕐 Time: {now.strftime('%H:%M:%S')}\n\n"
+                f" <b>Blocked PC attempted login</b>\n\n"
+                f" PC: <code>{PC_NAME}</code>\n"
+                f" User: <code>{user}</code>\n"
+                f" Time: {now.strftime('%H:%M:%S')}\n\n"
                 f"This PC was previously blocked.\n"
                 f"Send /unblock {PC_NAME} to allow."
             )
@@ -96,11 +96,11 @@ class TelegramAuth:
             start_h, end_h = ALLOWED_HOURS
             if not (start_h <= now.hour < end_h):
                 _tg_send(
-                    f"⏰ <b>Outside-hours login blocked</b>\n\n"
-                    f"💻 PC: <code>{PC_NAME}</code>\n"
-                    f"👤 User: <code>{user}</code>\n"
-                    f"🕐 Time: {now.strftime('%H:%M:%S')}\n"
-                    f"📅 Allowed: {start_h:02d}:00 – {end_h:02d}:00\n\nAuto-denied."
+                    f" <b>Outside-hours login blocked</b>\n\n"
+                    f" PC: <code>{PC_NAME}</code>\n"
+                    f" User: <code>{user}</code>\n"
+                    f" Time: {now.strftime('%H:%M:%S')}\n"
+                    f" Allowed: {start_h:02d}:00 – {end_h:02d}:00\n\nAuto-denied."
                 )
                 shot = _take_screenshot()
                 if shot:
@@ -128,13 +128,13 @@ class TelegramAuth:
         reason = _html.escape((reason or "").strip()[:140])
 
         request_text = (
-            "🔐 <b>NAB Login Request</b>" + (" — <i>owner only</i>" if owner_only else "") + "\n\n"
-            f"💻 PC: <code>{PC_NAME}</code>\n"
-            f"👤 User: <code>{user}</code>\n"
-            f"🕐 Time: {now.strftime('%H:%M:%S')}\n"
-            + (f"📝 Reason: <i>{reason}</i>\n" if reason else "") + "\n"
+            " <b>NAB Login Request</b>" + (" — <i>owner only</i>" if owner_only else "") + "\n\n"
+            f" PC: <code>{PC_NAME}</code>\n"
+            f" User: <code>{user}</code>\n"
+            f" Time: {now.strftime('%H:%M:%S')}\n"
+            + (f" Reason: <i>{reason}</i>\n" if reason else "") + "\n"
             f"Tap a button below.\n"
-            f"⏳ Auto-denied in {AUTH_TIMEOUT}s."
+            f" Auto-denied in {AUTH_TIMEOUT}s."
         )
         # Track (chat_id, message_id) for each sent request so we can edit
         # them in place once someone responds — whichever chat responds
@@ -161,7 +161,7 @@ class TelegramAuth:
                 sent_msgs[cid] = mid
         if not sent_msgs and TG_CHAT_ID not in targets:          # the group could not be reached (bot not in it / wrong id): do not leave the request unseen
             logging.error(f"login request: group {targets} unreachable, sending to the owner chat instead")
-            mid = _tg_send_callback_buttons(request_text + "\n\n⚠️ <i>The approval group could not be reached.</i>",
+            mid = _tg_send_callback_buttons(request_text + "\n\n <i>The approval group could not be reached.</i>",
                                             buttons=[("Allow", _cb("allow")), ("2 Hours", _cb("allow2")), ("Remember today", _cb("today")), ("Deny", _cb("deny"))],
                                             chat_id=TG_CHAT_ID)
             if mid:
@@ -229,8 +229,8 @@ class TelegramAuth:
                     events.append((text, responder))
             for text, responder in events:
                 if text == "deny":
-                    _clear_request_buttons(f"⛔ <b>Denied</b> by {responder}")
-                    _tg_send(f"⛔ Access <b>DENIED</b> to <code>{PC_NAME}</code>.")
+                    _clear_request_buttons(f" <b>Denied</b> by {responder}")
+                    _tg_send(f" Access <b>DENIED</b> to <code>{PC_NAME}</code>.")
                     shot = _take_screenshot()
                     if shot:
                         _tg_send_photo(shot, f"Screen at denied login — {PC_NAME}")
@@ -240,14 +240,14 @@ class TelegramAuth:
                         blocked = _load_blocked_pcs()
                         blocked[PC_NAME] = {"user": user, "blocked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "deny_count": 10}
                         _save_blocked_pcs(blocked)
-                        _tg_send(f"🔴 <b>PC AUTO-BLOCKED after 10 denials!</b>\n\n💻 PC: <code>{PC_NAME}</code>\nSend /unblock {PC_NAME} to allow again.")
+                        _tg_send(f" <b>PC AUTO-BLOCKED after 10 denials!</b>\n\n PC: <code>{PC_NAME}</code>\nSend /unblock {PC_NAME} to allow again.")
                     return False
 
                 elif text == "week" and remember_long:
                     TelegramAuth._remember_until = remember_long
                     until_s = datetime.datetime.fromtimestamp(remember_long).strftime("%d %b %H:%M")
-                    _clear_request_buttons(f"✅ <b>Remembered</b> (until {until_s}) by {responder}")
-                    _tg_send(f"✅ Access <b>GRANTED</b> to <code>{PC_NAME}</code> until <b>{until_s}</b> — it will not ask again before then.")
+                    _clear_request_buttons(f" <b>Remembered</b> (until {until_s}) by {responder}")
+                    _tg_send(f" Access <b>GRANTED</b> to <code>{PC_NAME}</code> until <b>{until_s}</b> — it will not ask again before then.")
                     TelegramAuth._session_start   = time.time()
                     TelegramAuth._access_deadline = None
                     _log_access_attempt(PC_NAME, user, "granted_days")
@@ -256,16 +256,16 @@ class TelegramAuth:
                 elif text == "today" or text == "allow today":
                     TelegramAuth._remember_until = remember_until
                     until_s = datetime.datetime.fromtimestamp(remember_until).strftime("%H:%M") if remember_until else "?"
-                    _clear_request_buttons(f"✅ <b>Approved for today</b> (until {until_s}) by {responder}")
-                    _tg_send(f"✅ Access <b>GRANTED</b> to <code>{PC_NAME}</code> until <b>{until_s}</b> — it will not ask again before then.")
+                    _clear_request_buttons(f" <b>Approved for today</b> (until {until_s}) by {responder}")
+                    _tg_send(f" Access <b>GRANTED</b> to <code>{PC_NAME}</code> until <b>{until_s}</b> — it will not ask again before then.")
                     TelegramAuth._session_start   = time.time()
                     TelegramAuth._access_deadline = None
                     _log_access_attempt(PC_NAME, user, "granted_today")
                     return True
 
                 elif text == "allow":
-                    _clear_request_buttons(f"✅ <b>Approved (unlimited)</b> by {responder}")
-                    _tg_send(f"✅ Access <b>GRANTED</b> to <code>{PC_NAME}</code> — unlimited.")
+                    _clear_request_buttons(f" <b>Approved (unlimited)</b> by {responder}")
+                    _tg_send(f" Access <b>GRANTED</b> to <code>{PC_NAME}</code> — unlimited.")
                     TelegramAuth._session_start   = time.time()
                     TelegramAuth._access_deadline = None
                     _log_access_attempt(PC_NAME, user, "granted_unlimited")
@@ -280,17 +280,17 @@ class TelegramAuth:
                     TelegramAuth._access_deadline = time.time() + hours * 3600
                     exp_str = datetime.datetime.fromtimestamp(
                         TelegramAuth._access_deadline).strftime("%H:%M:%S")
-                    _clear_request_buttons(f"✅ <b>Approved ({hours}h)</b> by {responder}")
+                    _clear_request_buttons(f" <b>Approved ({hours}h)</b> by {responder}")
                     _tg_send(
-                        f"✅ Access <b>GRANTED</b> to <code>{PC_NAME}</code>\n"
-                        f"⏱ Expires at <b>{exp_str}</b> ({hours}h)"
+                        f" Access <b>GRANTED</b> to <code>{PC_NAME}</code>\n"
+                        f" Expires at <b>{exp_str}</b> ({hours}h)"
                     )
                     _log_access_attempt(PC_NAME, user, f"granted_{hours}h")
                     return True
 
         # Timeout
-        _clear_request_buttons("⏰ <b>Timed out</b> — auto-denied")
-        _tg_send(f"⏰ Login from <code>{PC_NAME}</code> timed out — auto denied.")
+        _clear_request_buttons(" <b>Timed out</b> — auto-denied")
+        _tg_send(f" Login from <code>{PC_NAME}</code> timed out — auto denied.")
         shot = _take_screenshot()
         if shot:
             _tg_send_photo(shot, f"Screen at timeout — {PC_NAME}")
@@ -329,31 +329,31 @@ class TelegramAuth:
             if tl in ["/pause", f"/pause {PC_NAME.lower()}"]:
                 TelegramAuth._paused = True
                 app.after(0, lambda: app._on_pause())
-                _tg_send(f"⏸ NAB paused on <b>{PC_NAME}</b>.")
+                _tg_send(f" NAB paused on <b>{PC_NAME}</b>.")
 
             elif tl in ["/resume", f"/resume {PC_NAME.lower()}"]:
                 TelegramAuth._paused = False
                 app.after(0, lambda: app._on_resume())
-                _tg_send(f"▶️ NAB resumed on <b>{PC_NAME}</b>.")
+                _tg_send(f"▶ NAB resumed on <b>{PC_NAME}</b>.")
 
             # ── LOCK / CLOSE ──
             elif tl in ["deny", "/close", f"/close {PC_NAME.lower()}"]:
-                _tg_send(f"🔒 NAB closed remotely on <b>{PC_NAME}</b>.")
+                _tg_send(f" NAB closed remotely on <b>{PC_NAME}</b>.")
                 app.after(0, lambda: [app.save_settings(), app.destroy(), sys.exit(0)])
                 return True  # exit loop
 
             # ── SCREENSHOT ──
             elif tl in ["/screenshot", f"/screenshot {PC_NAME.lower()}"]:
-                _tg_send(f"📸 Taking screenshot on <b>{PC_NAME}</b>...")
+                _tg_send(f" Taking screenshot on <b>{PC_NAME}</b>...")
                 shot = _take_screenshot()
                 if shot:
                     _tg_send_photo(shot, f"NAB — {PC_NAME} — {datetime.datetime.now().strftime('%H:%M:%S')}")
                 else:
-                    _tg_send("❌ Screenshot failed.")
+                    _tg_send(" Screenshot failed.")
 
             # ── RESTART ──
             elif tl in ["/restart", f"/restart {PC_NAME.lower()}"]:
-                _tg_send(f"🔄 Restarting NAB on <b>{PC_NAME}</b>...")
+                _tg_send(f" Restarting NAB on <b>{PC_NAME}</b>...")
                 try:                                   # mark /restart as read, or the new copy reads it again and restarts for ever
                     _tg_get_updates(offset=last_update_id, timeout=0)
                 except Exception:
@@ -368,7 +368,7 @@ class TelegramAuth:
                     import shutil as _sh, platform as _pf
                     du = _sh.disk_usage(os.path.expanduser("~"))
                     up = int(time.time() - TelegramAuth._session_start) if getattr(TelegramAuth, "_session_start", None) else 0
-                    _tg_send(f"🩺 <b>{PC_NAME}</b>\nNAB v{APP_VERSION}\nUp for {up // 3600}h {up % 3600 // 60}m\nFree disk {du.free // 2**30} GB\nPython {_pf.python_version()}")
+                    _tg_send(f" <b>{PC_NAME}</b>\nNAB v{APP_VERSION}\nUp for {up // 3600}h {up % 3600 // 60}m\nFree disk {du.free // 2**30} GB\nPython {_pf.python_version()}")
                 except Exception as e:
                     _tg_send(f"Health check failed: {e}")
 
@@ -377,7 +377,7 @@ class TelegramAuth:
                     import nab_engine_host as _H
                     lf = _H.LOG_FILE
                     data = open(lf, "rb").read()[-30000:] if os.path.isfile(lf) else b""
-                    _tg_send(f"📄 Log of <b>{PC_NAME}</b> (last part):\n<pre>{data.decode('utf-8', 'replace')[-3500:].replace('<', '&lt;')}</pre>" if data else "No log yet.")
+                    _tg_send(f" Log of <b>{PC_NAME}</b> (last part):\n<pre>{data.decode('utf-8', 'replace')[-3500:].replace('<', '&lt;')}</pre>" if data else "No log yet.")
                 except Exception as e:
                     _tg_send(f"Could not read the log: {e}")
 
@@ -394,7 +394,7 @@ class TelegramAuth:
 
             # ── VERSION ──
             elif tl == "/version":
-                _tg_send(f"📦 NAB v<b>{APP_VERSION}</b> on <b>{PC_NAME}</b>")
+                _tg_send(f" NAB v<b>{APP_VERSION}</b> on <b>{PC_NAME}</b>")
 
             # ── EXTEND SESSION ──
             elif tl.startswith("/extend"):
@@ -407,9 +407,9 @@ class TelegramAuth:
                         TelegramAuth._access_deadline = time.time() + hours * 3600
                     exp_str = datetime.datetime.fromtimestamp(
                         TelegramAuth._access_deadline).strftime("%H:%M:%S")
-                    _tg_send(f"⏱ Session extended on <b>{PC_NAME}</b>. Expires: <b>{exp_str}</b>")
+                    _tg_send(f" Session extended on <b>{PC_NAME}</b>. Expires: <b>{exp_str}</b>")
                 except (ValueError, IndexError):
-                    _tg_send("❓ Use: /extend 1 (hours)")
+                    _tg_send(" Use: /extend 1 (hours)")
 
             # ── BLOCK / UNBLOCK ──
             elif tl == "/blocked":
@@ -430,7 +430,7 @@ class TelegramAuth:
                 doc       = msg["document"]
                 file_id   = doc["file_id"]
                 fname     = doc["file_name"].lower()
-                _tg_send(f"⬇️ Downloading <b>{doc['file_name']}</b> on <b>{PC_NAME}</b>...")
+                _tg_send(f" Downloading <b>{doc['file_name']}</b> on <b>{PC_NAME}</b>...")
                 try:
                     params    = _urllib_parse.urlencode({"file_id": file_id})
                     resp      = _urllib_req.urlopen(f"{TG_API}/getFile?{params}", context=_SSL_CTX, timeout=8)
@@ -461,13 +461,13 @@ class TelegramAuth:
                         shutil.copy2(target_file, target_file + ".backup") if os.path.exists(target_file) else None
                         with open(target_file, "wb") as f:
                             f.write(new_code)
-                        _tg_send(f"✅ <b>{doc['file_name']}</b> updated on <b>{PC_NAME}</b>! Restarting...")
+                        _tg_send(f" <b>{doc['file_name']}</b> updated on <b>{PC_NAME}</b>! Restarting...")
                         time.sleep(1)
                         os.execv(sys.executable, [sys.executable] + sys.argv)
                     else:
-                        _tg_send(f"❌ Invalid file content. Update of <b>{doc['file_name']}</b> cancelled.")
+                        _tg_send(f" Invalid file content. Update of <b>{doc['file_name']}</b> cancelled.")
                 except Exception as e:
-                    _tg_send(f"❌ Update failed: {e}")
+                    _tg_send(f" Update failed: {e}")
 
             # ── DRIVE TEST ──
             elif tl in ["/drivetest", "drivetest"]:
@@ -484,10 +484,10 @@ class TelegramAuth:
             # ── HELP ──
             elif tl in ["/start", "/help", "hello", "hi"]:
                 _tg_send(
-                    f"👋 <b>NAB Local Bot — {PC_NAME}</b> v{APP_VERSION}\n\n"
-                    f"<b>🔐 Auth:</b>\n"
+                    f" <b>NAB Local Bot — {PC_NAME}</b> v{APP_VERSION}\n\n"
+                    f"<b> Auth:</b>\n"
                     f"allow / allow 2 / deny\n\n"
-                    f"<b>🖥️ Control:</b>\n"
+                    f"<b> Control:</b>\n"
                     f"/screenshot — grab screen\n"
                     f"/pause / /resume\n"
                     f"/restart — restart NAB\n"
@@ -495,17 +495,17 @@ class TelegramAuth:
                     f"/log — last part of the log\n"
                     f"/close — close NAB\n"
                     f"/extend 1 — extend session (hours)\n\n"
-                    f"<b>📊 Info:</b>\n"
+                    f"<b> Info:</b>\n"
                     f"/status — session info\n"
                     f"/preview — canvas preview\n"
                     f"/report — activity report\n"
                     f"/stats — clip statistics\n"
                     f"/version — current version\n"
                     f"/log today — today's access log\n\n"
-                    f"<b>🔒 Security:</b>\n"
+                    f"<b> Security:</b>\n"
                     f"/blocked — blocked PCs\n"
                     f"/unblock [pc] — unblock a PC\n\n"
-                    f"<b>📁 Files & Uploads:</b>\n"
+                    f"<b> Files & Uploads:</b>\n"
                     f"Use the <b>Cloud Bot</b> for uploads, Drive, and group commands."
                 )
 
@@ -542,13 +542,13 @@ class TelegramAuth:
             if tl.startswith("acct|"):                       # an account change made on the web dashboard; only the owner PC acts on it
                 try:
                     r = app.acct_remote(json.loads(cmd.split("|", 1)[1]))
-                    _tg_send(("✅ " if r.get("ok") else "⚠️ ") + f"Web dashboard account change on <b>{PC_NAME}</b>: " + (r.get("msg") or r.get("error") or "done"))
+                    _tg_send((" " if r.get("ok") else " ") + f"Web dashboard account change on <b>{PC_NAME}</b>: " + (r.get("msg") or r.get("error") or "done"))
                 except Exception as ex:
                     logging.error(f"acct remote: {ex}")
                 return
             if tl == "sessionend":
                 app.lock_session("session ended from Telegram")
-                _tg_send(f"🔒 Session ended on <b>{PC_NAME}</b>. NAB is locked and needs a new approval to open.")
+                _tg_send(f" Session ended on <b>{PC_NAME}</b>. NAB is locked and needs a new approval to open.")
                 return
             if tl == "block_self":
                 try:
@@ -559,7 +559,7 @@ class TelegramAuth:
                 except Exception as ex:
                     logging.error(f"block self: {ex}")
                 app.lock_session("this PC was blocked")
-                _tg_send(f"⛔ <b>{PC_NAME}</b> blocked and locked.")
+                _tg_send(f" <b>{PC_NAME}</b> blocked and locked.")
                 return
             if tl == "unblock_self":
                 _unblock_pc(PC_NAME)
@@ -576,7 +576,7 @@ class TelegramAuth:
                         app.after(0, lambda r=parts[2]: app._handle_broadcast(r))
                 return
             if tl == "lock":
-                _tg_send(f"🔒 Screen of <b>{PC_NAME}</b> locked." if nab_remote.lock_screen() else "❌ Could not lock the screen.")
+                _tg_send(f" Screen of <b>{PC_NAME}</b> locked." if nab_remote.lock_screen() else " Could not lock the screen.")
                 return
             if tl == "daily":
                 def _daily():
@@ -587,9 +587,9 @@ class TelegramAuth:
                             link = nab_daily_report.upload_to_drive(r.get("doc") or r["path"])
                         except Exception as ex:
                             link = "upload failed: " + str(ex)[:120]
-                        _tg_send(f"📊 Daily analysis for <b>{PC_NAME}</b>: {r.get('n', 0)} clips.\n" + "\n".join("• " + t for t in r.get("insights", [])[:5]) + f"\n{link}")
+                        _tg_send(f" Daily analysis for <b>{PC_NAME}</b>: {r.get('n', 0)} clips.\n" + "\n".join("• " + t for t in r.get("insights", [])[:5]) + f"\n{link}")
                     except Exception as ex:
-                        _tg_send(f"❌ Daily analysis failed: {str(ex)[:200]}")
+                        _tg_send(f" Daily analysis failed: {str(ex)[:200]}")
                 threading.Thread(target=_daily, daemon=True, name="daily-from-telegram").start()
                 return
 
@@ -622,7 +622,7 @@ class TelegramAuth:
                 if len(parts) >= 3:
                     file_url, filename = parts[1], parts[2]
                     try:
-                        _tg_send(f"⬇️ Downloading update on <b>{PC_NAME}</b>: <code>{filename}</code>")
+                        _tg_send(f" Downloading update on <b>{PC_NAME}</b>: <code>{filename}</code>")
                         with _urllib_req.urlopen(file_url, context=_SSL_CTX, timeout=30) as r:
                             new_code = r.read()
                         if b"NewsClipper" in new_code or b"customtkinter" in new_code:
@@ -631,13 +631,13 @@ class TelegramAuth:
                             shutil.copy2(current_file, current_file + ".backup")
                             with open(current_file, "wb") as f:
                                 f.write(new_code)
-                            _tg_send(f"✅ Updated on <b>{PC_NAME}</b>! Restarting...")
+                            _tg_send(f" Updated on <b>{PC_NAME}</b>! Restarting...")
                             time.sleep(1)
                             os.execv(sys.executable, [sys.executable] + sys.argv)
                         else:
-                            _tg_send("❌ Invalid update file. Cancelled.")
+                            _tg_send(" Invalid update file. Cancelled.")
                     except Exception as e:
-                        _tg_send(f"❌ Update failed on <b>{PC_NAME}</b>: {e}")
+                        _tg_send(f" Update failed on <b>{PC_NAME}</b>: {e}")
 
             elif tl.startswith("setdate|"):
                 app.after(0, lambda d=cmd.split("|")[1]: app._remote_set_date(d))
@@ -670,7 +670,7 @@ class TelegramAuth:
             try:
                 # ── Session expiry ──
                 if TelegramAuth._access_deadline and time.time() > TelegramAuth._access_deadline:
-                    _tg_send(f"⏰ Session expired on <b>{PC_NAME}</b> — closing NAB.")
+                    _tg_send(f" Session expired on <b>{PC_NAME}</b> — closing NAB.")
                     app.after(0, lambda: [app.save_settings(), app.destroy(), sys.exit(0)])
                     return
 
@@ -706,7 +706,7 @@ class TelegramAuth:
                         # Silently ignore it. Still warn for a genuinely
                         # unknown/unexpected chat trying to talk to the bot.
                         if chat_id != TG_GROUP_CHAT_ID:
-                            _tg_send("⛔ Unauthorized.", chat_id=chat_id)
+                            _tg_send(" Unauthorized.", chat_id=chat_id)
                         continue
                     should_exit = _handle_local_command(text, msg)
                     if should_exit:
@@ -739,34 +739,34 @@ def _send_log_today():
     today = datetime.datetime.now().strftime("%Y-%m-%d")
     today_entries = [e for e in log if e["time"].startswith(today)]
     if not today_entries:
-        _tg_send(f"📋 No login attempts today on <b>{PC_NAME}</b>.")
+        _tg_send(f" No login attempts today on <b>{PC_NAME}</b>.")
         return
     lines = []
     for e in today_entries[-20:]:
-        icon = "✅" if "granted" in e["result"] else "⛔"
+        icon = "" if "granted" in e["result"] else ""
         lines.append(f"{icon} {e['time'][11:]} — {e['pc']} ({e['user']}) — {e['result']}")
-    _tg_send("📋 <b>Access Log Today</b>\n\n" + "\n".join(lines))
+    _tg_send(" <b>Access Log Today</b>\n\n" + "\n".join(lines))
 
 
 
 def _send_blocked_pcs_list():
     blocked = _load_blocked_pcs()
     if not blocked:
-        _tg_send("✅ No blocked PCs.")
+        _tg_send(" No blocked PCs.")
         return
     lines = []
     for pc, info in blocked.items():
-        lines.append(f"🚫 <code>{pc}</code> — user: {info.get('user','?')} — blocked: {info.get('blocked_at','?')} — denials: {info.get('deny_count','?')}")
-    _tg_send("🚫 <b>Blocked PCs:</b>\n\n" + "\n".join(lines) + "\n\nSend /unblock PC_NAME to unblock.")
+        lines.append(f" <code>{pc}</code> — user: {info.get('user','?')} — blocked: {info.get('blocked_at','?')} — denials: {info.get('deny_count','?')}")
+    _tg_send(" <b>Blocked PCs:</b>\n\n" + "\n".join(lines) + "\n\nSend /unblock PC_NAME to unblock.")
 
 def _unblock_pc(pc_name):
     blocked = _load_blocked_pcs()
     if pc_name in blocked:
         del blocked[pc_name]
         _save_blocked_pcs(blocked)
-        _tg_send(f"✅ <b>{pc_name}</b> has been unblocked. They can now log in.")
+        _tg_send(f" <b>{pc_name}</b> has been unblocked. They can now log in.")
     else:
-        _tg_send(f"ℹ️ <b>{pc_name}</b> is not in the blocked list.")
+        _tg_send(f"ℹ <b>{pc_name}</b> is not in the blocked list.")
 
 # ─────────────────────────────────────────────
 # DIALOGS

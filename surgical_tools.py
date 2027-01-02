@@ -139,26 +139,26 @@ class SurgicalWorkspace(ctk.CTkToplevel):
                                     border_color="#2A2A2A", border_width=1)
         self.toolbar.pack(side="top", fill="x")
 
-        self.btn_paste = ctk.CTkButton(self.toolbar, text="📋 Paste", width=80, fg_color="#2A2A2A",
+        self.btn_paste = ctk.CTkButton(self.toolbar, text=" Paste", width=80, fg_color="#2A2A2A",
                                        hover_color="#444", font=("Segoe UI", 12, "bold"),
                                        command=self.grab_from_clipboard)
         self.btn_paste.pack(side="left", padx=(10, 5), pady=8)
 
         ctk.CTkLabel(self.toolbar, text="|", text_color="#444").pack(side="left", padx=5)
 
-        self.btn_marquee = ctk.CTkButton(self.toolbar, text="⬚ Marq (M)", width=85,
+        self.btn_marquee = ctk.CTkButton(self.toolbar, text=" Marq (M)", width=85,
                                           font=("Segoe UI", 11, "bold"), command=lambda: self.set_tool("marquee"))
         self.btn_marquee.pack(side="left", padx=3, pady=8)
 
-        self.btn_lasso = ctk.CTkButton(self.toolbar, text="⌇ Lasso (L)", width=85,
+        self.btn_lasso = ctk.CTkButton(self.toolbar, text=" Lasso (L)", width=85,
                                         font=("Segoe UI", 11, "bold"), command=lambda: self.set_tool("lasso"))
         self.btn_lasso.pack(side="left", padx=3, pady=8)
 
-        self.btn_wand = ctk.CTkButton(self.toolbar, text="🪄 Wand (W)", width=80,
+        self.btn_wand = ctk.CTkButton(self.toolbar, text=" Wand (W)", width=80,
                                        font=("Segoe UI", 11, "bold"), command=lambda: self.set_tool("wand"))
         self.btn_wand.pack(side="left", padx=3, pady=8)
 
-        self.btn_brush = ctk.CTkButton(self.toolbar, text="🖌 Brush (B)", width=80,
+        self.btn_brush = ctk.CTkButton(self.toolbar, text=" Brush (B)", width=80,
                                         font=("Segoe UI", 11, "bold"), command=lambda: self.set_tool("brush"))
         self.btn_brush.pack(side="left", padx=3, pady=8)
 

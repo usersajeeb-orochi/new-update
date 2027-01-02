@@ -9,16 +9,16 @@
   
 
   const MEME = [
-    "This is fine. 🔥 (the clip folder is on fire)", "No cap, that was a clean crop.", "Main character energy detected.", "Aura +100 for that save.",
+    "This is fine.  (the clip folder is on fire)", "No cap, that was a clean crop.", "Main character energy detected.", "Aura +100 for that save.",
     "It's giving… organised archive.", "Bro is cooking. Let him cook.", "POV: you found the page number on the first try.", "Certified clip-slayer. Slay.",
     "Delulu is the solulu… but still check the date.", "Rizz level: crop tool.", "Ctrl+S is my love language.", "Not me forgetting the page number again.",
-    "Vibe check: passed. ✅", "Touch grass? After this clip.", "Stonks ↗ (the clip counter)", "Bruh. Moment.", "Skill issue? No — newspaper issue.",
+    "Vibe check: passed. ", "Touch grass? After this clip.", "Stonks ↗ (the clip counter)", "Bruh. Moment.", "Skill issue? No — newspaper issue.",
     "Sigma grindset: save, save, save.", "NPC behaviour: pressing Ctrl+V and waiting.", "Cooked? The deadline is cooked. We're fine.",
     "Me: one more clip. Also me: 40 clips later.", "That's lowkey a banger of a headline.", "Respectfully, this ePaper layout is chaos.",
-    "Soft life = auto-crop + coffee.", "Wait, it's all columns? Always has been. 🔫", "Task failed successfully.", "Ratio + you saved + no typos.",
-    "Understood the assignment. 📝", "Go touch some keyboard, king.", "If it fits, it ships. (the clip, I mean)", "Hold on, let him clip.",
+    "Soft life = auto-crop + coffee.", "Wait, it's all columns? Always has been. ", "Task failed successfully.", "Ratio + you saved + no typos.",
+    "Understood the assignment. ", "Go touch some keyboard, king.", "If it fits, it ships. (the clip, I mean)", "Hold on, let him clip.",
     "The page number said: 'I'm not even mad.'", "Plot twist: the news was in the next column.", "Rent is due, but so are the clips.",
-    "Is this the real life? Is this just fantasy? … No, it's page B4.", "Emotional damage: unsaved clip. 💔", "One does not simply skip the category."
+    "Is this the real life? Is this just fantasy? … No, it's page B4.", "Emotional damage: unsaved clip. ", "One does not simply skip the category."
   ];
   const MEME_BN = [
     "ভাই, এইটা কি ঠিক আছে?", "মামা, ফোল্ডার ঠিক আছে তো?", "ক্লিপ করা কঠিন না, পেজ নম্বর মনে রাখাই কঠিন!", "আজকে তো একদম পিকচার পারফেক্ট!",
@@ -39,17 +39,17 @@
     "“যে পরিশ্রম করে, সফলতা তারই।”", "“ধৈর্য্য ধরো, ক্লিপ হবেই।”", "“আজকের কাজ আজই করো।”", "“ছোট ছোট পদক্ষেপই বড় যাত্রার শুরু।”",
     "“থেমে যেও না, এগিয়ে চলো।”", "“সময়ের এক ফোঁড় অসময়ের দশ ফোঁড়।”", "“কাজ শেষ হলে চায়ের বিরতি পাওনা।”", "“অভ্যাসই সাফল্যের চাবিকাঠি।”"
   ];
-  const PHONE = ["Just checking the news… for work. 📱", "Doomscrolling? No. Research.", "Reading the headlines so you don't have to.", "One more reel… (that's a lie)", "Ooh, trending. I mean, important.",
+  const PHONE = ["Just checking the news… for work. ", "Doomscrolling? No. Research.", "Reading the headlines so you don't have to.", "One more reel… (that's a lie)", "Ooh, trending. I mean, important.",
     "Replying to nobody in particular.", "Battery 12%. Same energy as me."];
   const PHONE_BN = ["একটু খবর দেখছি… কাজের জন্যই!", "রিল দেখছি না, রিসার্চ করছি।", "ফোনে চার্জ ১২%, আমারও তাই।"];
-  const TEA = ["Tea break. ☕ Productivity loading…", "Chai > everything.", "Sip. Think. Clip.", "Hydration check. Hydrate!"];
-  const TEA_BN = ["চা-বিরতি! ☕", "এক কাপ চা, তারপর আবার কাজ।", "চা খেলে মাথা খোলে।"];
+  const TEA = ["Tea break.  Productivity loading…", "Chai > everything.", "Sip. Think. Clip.", "Hydration check. Hydrate!"];
+  const TEA_BN = ["চা-বিরতি! ", "এক কাপ চা, তারপর আবার কাজ।", "চা খেলে মাথা খোলে।"];
   const RAIN = ["Umbrella up. Rain or no rain, the news must go on.", "Is it raining? Nope. I just like this umbrella.", "Cloudy with a chance of deadlines."];
   const LAPTOP = ["Typing very important things…", "Alt+Tab, Alt+Tab, Alt+Tab…", "Mr. Robot mode: on.", "Compiling… the next clip.", "Just a quick spreadsheet. A quick one."];
-  const HYPE = ["Let's goooo! 🚀", "We're on a roll!", "Clip. Save. Repeat. Legend.", "Big day. Big clips.", "Another one! (DJ Khaled voice)"];
+  const HYPE = ["Let's goooo! ", "We're on a roll!", "Clip. Save. Repeat. Legend.", "Big day. Big clips.", "Another one! (DJ Khaled voice)"];
   const HYPE_BN = ["চলো চলো, থেমো না!", "আজকে সব ক্লিপ আমাদের!", "দারুণ চলছে!"];
-  const WAVE = ["Hi there! 👋", "Hey boss!", "Still here. Still cute.", "You look productive today."];
-  const WAVE_BN = ["হাই! 👋", "কেমন আছো বস?", "আজকে তোমাকে দারুণ লাগছে!"];
+  const WAVE = ["Hi there! ", "Hey boss!", "Still here. Still cute.", "You look productive today."];
+  const WAVE_BN = ["হাই! ", "কেমন আছো বস?", "আজকে তোমাকে দারুণ লাগছে!"];
   const SIT = ["Taking a seat. Standing is overrated.", "Legs: tired. Spirit: unbothered.", "Sitting. Thinking. Sitting again."];
   const HUG = ["Cat hug break. Don't tell the others.", "Emotional support plushie: online.", "Recharging with a hug."];
   const SAD = ["Nobody asked how I'm doing. (It's fine.)", "Missing the golden age of the print newspaper…", "Pour one out for the unsaved clip."];

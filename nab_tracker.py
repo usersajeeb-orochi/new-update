@@ -337,7 +337,7 @@ def gs_write_day(creds_path, sheet_id, date_obj, status, prices_today, received_
             color = _GS_GREEN
             bold  = False
         else:
-            val  = "✗"
+            val  = ""
             color = _GS_RED
             bold  = True
 
@@ -383,7 +383,7 @@ class NewspaperTracker(ctk.CTkToplevel):
 
     def __init__(self, master=None):
         super().__init__(master)
-        self.title("📰 NAB — Newspaper Tracker")
+        self.title(" NAB — Newspaper Tracker")
         # Was 980x740 with a hard minsize(900, 640). On a 1366x768 screen the
         # usable height is ~720, so the Submit Day button sat under the
         # taskbar AND the minsize prevented shrinking the window to reach it.
@@ -422,7 +422,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         hdr = ctk.CTkFrame(self, fg_color="#0D0D0D", corner_radius=0, height=56)
         hdr.pack(fill="x"); hdr.pack_propagate(False)
 
-        ctk.CTkLabel(hdr, text="📰  Daily Newspaper Tracker",
+        ctk.CTkLabel(hdr, text="  Daily Newspaper Tracker",
                      font=ctk.CTkFont(family="Impact", size=20),
                      text_color=C_RED).pack(side="left", padx=20)
 
@@ -443,7 +443,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                       hover_color="#333", font=ctk.CTkFont(size=14),
                       command=self._next_day).pack(side="left", padx=2)
 
-        ctk.CTkButton(nav, text="📅 Pick Date", width=100, height=28,
+        ctk.CTkButton(nav, text=" Pick Date", width=100, height=28,
                       fg_color=C_BLUE, hover_color="#1E7FC0",
                       font=ctk.CTkFont(size=12),
                       command=self._pick_date).pack(side="left", padx=(8,2))
@@ -473,19 +473,19 @@ class NewspaperTracker(ctk.CTkToplevel):
         tabs.pack(fill="both", expand=True, padx=8, pady=(4,0))
         self._tabs = tabs
 
-        tabs.add("✅  Daily Check")
-        tabs.add("📊  Month View")
-        tabs.add("🌐  Heatmap")
-        tabs.add("📋  Paper List")
-        tabs.add("💰  Prices")
-        tabs.add("⚙️  Settings")
+        tabs.add("  Daily Check")
+        tabs.add("  Month View")
+        tabs.add("  Heatmap")
+        tabs.add("  Paper List")
+        tabs.add("  Prices")
+        tabs.add("  Settings")
 
-        self._tab_check   = tabs.tab("✅  Daily Check")
-        self._tab_month   = tabs.tab("📊  Month View")
-        self._tab_heatmap = tabs.tab("🌐  Heatmap")
-        self._tab_papers  = tabs.tab("📋  Paper List")
-        self._tab_prices  = tabs.tab("💰  Prices")
-        self._tab_cfg     = tabs.tab("⚙️  Settings")
+        self._tab_check   = tabs.tab("  Daily Check")
+        self._tab_month   = tabs.tab("  Month View")
+        self._tab_heatmap = tabs.tab("  Heatmap")
+        self._tab_papers  = tabs.tab("  Paper List")
+        self._tab_prices  = tabs.tab("  Prices")
+        self._tab_cfg     = tabs.tab("  Settings")
 
         self._build_checklist()
         self._build_month_view()
@@ -505,7 +505,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         nobody was looking at scanned in the background. Now it only scans
         the first time you actually open that tab."""
         try:
-            if self._tabs.get() == "🌐  Heatmap" and not self._heatmap_loaded:
+            if self._tabs.get() == "  Heatmap" and not self._heatmap_loaded:
                 self._heatmap_loaded = True
                 self._refresh_heatmap()
         except Exception as e:
@@ -594,9 +594,9 @@ class NewspaperTracker(ctk.CTkToplevel):
 
         # Status badge
         badge = ""
-        if status == "off_day":      badge = "🏖  OFF DAY"
-        elif status == "auto_missed": badge = "❓  NOT SUBMITTED"
-        elif status == "submitted":   badge = "✅  SUBMITTED"
+        if status == "off_day":      badge = "  OFF DAY"
+        elif status == "auto_missed": badge = "  NOT SUBMITTED"
+        elif status == "submitted":   badge = "  SUBMITTED"
         self._day_status_lbl.configure(text=badge)
 
         # Disable/enable buttons
@@ -623,7 +623,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         self._detect_token += 1
         token = self._detect_token
         try:
-            self._status_lbl.configure(text="🔎 Scanning clips…", text_color="#888")
+            self._status_lbl.configure(text=" Scanning clips…", text_color="#888")
         except Exception:
             pass
 
@@ -658,10 +658,10 @@ class NewspaperTracker(ctk.CTkToplevel):
             if announce:
                 if matched:
                     clips = sum(matched.values())
-                    msg = (f"🔎 Auto-ticked {len(matched)} paper(s) "
+                    msg = (f" Auto-ticked {len(matched)} paper(s) "
                            f"from {clips} clip(s) on disk")
                 else:
-                    msg = "🔎 No clips found on disk for this date"
+                    msg = " No clips found on disk for this date"
                 if unknown:
                     names = ", ".join(sorted(unknown)[:3])
                     more = f" +{len(unknown)-3}" if len(unknown) > 3 else ""
@@ -684,17 +684,17 @@ class NewspaperTracker(ctk.CTkToplevel):
         top = ctk.CTkFrame(tab, fg_color=C_SURF, corner_radius=8, height=44)
         top.pack(fill="x", pady=(4,4)); top.pack_propagate(False)
 
-        ctk.CTkButton(top, text="✅ All Received", width=120, height=28,
+        ctk.CTkButton(top, text=" All Received", width=120, height=28,
                       fg_color="#1A4A1A", hover_color="#1E6B1E",
                       font=ctk.CTkFont(size=12),
                       command=self._check_all).pack(side="left", padx=8, pady=8)
 
-        ctk.CTkButton(top, text="❌ Clear All", width=100, height=28,
+        ctk.CTkButton(top, text=" Clear All", width=100, height=28,
                       fg_color="#4A1A1A", hover_color="#6B1E1E",
                       font=ctk.CTkFont(size=12),
                       command=self._uncheck_all).pack(side="left", padx=4)
 
-        ctk.CTkButton(top, text="🔎 From Clips", width=110, height=28,
+        ctk.CTkButton(top, text=" From Clips", width=110, height=28,
                       fg_color="#1A2A4A", hover_color="#24406B",
                       font=ctk.CTkFont(size=12),
                       command=self._manual_detect).pack(side="left", padx=4)
@@ -711,7 +711,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         # Column headers
         chdr = ctk.CTkFrame(tab, fg_color=C_SURF2, corner_radius=4, height=26)
         chdr.pack(fill="x", pady=(0,1)); chdr.pack_propagate(False)
-        for txt, w, anc in [("  ✓",40,"w"),("Newspaper",230,"w"),
+        for txt, w, anc in [("  ",40,"w"),("Newspaper",230,"w"),
                              ("Default ৳",110,"center"),("Override ৳",120,"center")]:
             ctk.CTkLabel(chdr, text=txt, width=w, anchor=anc,
                          font=ctk.CTkFont(size=11,weight="bold"),
@@ -732,14 +732,14 @@ class NewspaperTracker(ctk.CTkToplevel):
         self._status_lbl.pack(side="left", padx=14)
 
         self._submit_btn = ctk.CTkButton(
-            bot, text="📤  Submit Day", width=150, height=36,
+            bot, text="  Submit Day", width=150, height=36,
             fg_color="#145A32", hover_color="#1E8449",
             font=ctk.CTkFont(size=14, weight="bold"),
             command=self._submit)
         self._submit_btn.pack(side="right", padx=10, pady=10)
 
         self._off_btn = ctk.CTkButton(
-            bot, text="🏖  Off Day", width=110, height=36,
+            bot, text="  Off Day", width=110, height=36,
             fg_color="#00254A", hover_color="#003366",
             font=ctk.CTkFont(size=12),
             command=self._mark_off_day)
@@ -800,7 +800,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         missing  = [p for p, v in self.checks.items() if not v.get()]
         total    = sum(self._eff_price(p) for p in received)
         self._summary_lbl.configure(
-            text=f"✅ {len(received)}   ❌ {len(missing)}   |   ৳{total:.2f}")
+            text=f" {len(received)}    {len(missing)}   |   ৳{total:.2f}")
 
     # ── Submit ─────────────────────────────────────────────
     def _submit(self, on_done=None):
@@ -818,7 +818,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                 f"You're editing a past date:\n{day_str}\n\nSave this entry?", parent=self):
                 return
 
-        self._status_lbl.configure(text="⏳ Saving...", text_color="#F0A500")
+        self._status_lbl.configure(text=" Saving...", text_color="#F0A500")
         self.update()
 
         def _do():
@@ -838,27 +838,27 @@ class NewspaperTracker(ctk.CTkToplevel):
             # Telegram
             tok = self.cfg.get("tg_token",""); cid = self.cfg.get("tg_chat_id","")
             if missing:
-                miss_lines = "\n".join(f"  ❌ {p}" for p in sorted(missing))
-                msg = (f"📰 *{day_str}*\n✅ {len(received)} received  ❌ {len(missing)} missing\n\n"
-                       f"*Missing:*\n{miss_lines}\n\n💰 Today: *৳{total:.2f}*")
+                miss_lines = "\n".join(f"   {p}" for p in sorted(missing))
+                msg = (f" *{day_str}*\n {len(received)} received   {len(missing)} missing\n\n"
+                       f"*Missing:*\n{miss_lines}\n\n Today: *৳{total:.2f}*")
             else:
-                msg = f"📰 *{day_str}*\n✅ All *{len(received)}* papers received!\n💰 *৳{total:.2f}*"
+                msg = f" *{day_str}*\n All *{len(received)}* papers received!\n *৳{total:.2f}*"
             tg_send(tok, cid, msg)
 
             mt, ms, mo, mm = _get_month_stats(d.year, d.month)
-            tg_send(tok, cid, f"📅 *{month_lbl}:* ৳{mt:.2f} total  ({ms} days)")
+            tg_send(tok, cid, f" *{month_lbl}:* ৳{mt:.2f} total  ({ms} days)")
 
             self.after(0, lambda: [
                 self._status_lbl.configure(
-                    text=f"✅ Saved! {len(missing)} missing — ৳{total:.2f}",
+                    text=f" Saved! {len(missing)} missing — ৳{total:.2f}",
                     text_color=C_SUCCESS),
-                self._day_status_lbl.configure(text="✅  SUBMITTED"),
+                self._day_status_lbl.configure(text="  SUBMITTED"),
                 self._refresh_month_bar(),
                 self._refresh_month_grid() if hasattr(self, '_month_cells') else None,
             ])
             if errs:
                 self.after(0, lambda: self._status_lbl.configure(
-                    text="⚠ " + " | ".join(errs), text_color=C_DANGER))
+                    text=" " + " | ".join(errs), text_color=C_DANGER))
 
             # Lets the end-of-session dialog wait for the Sheets/Telegram
             # round-trip instead of closing NAB mid-write.
@@ -920,7 +920,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         # ── Header ──
         hdr = ctk.CTkFrame(dlg, fg_color="#0D0D0D", corner_radius=0, height=66)
         hdr.pack(fill="x"); hdr.pack_propagate(False)
-        ctk.CTkLabel(hdr, text="📰  Before you close — today's papers",
+        ctk.CTkLabel(hdr, text="  Before you close — today's papers",
                      font=ctk.CTkFont(size=16, weight="bold"),
                      text_color=C_ACCENT).pack(anchor="w", padx=18, pady=(12, 0))
         ctk.CTkLabel(hdr, text=d.strftime("%d %B %Y  (%A)"),
@@ -939,7 +939,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         foot = ctk.CTkFrame(dlg, fg_color=C_SURF, corner_radius=0, height=58)
         foot.pack(fill="x"); foot.pack_propagate(False)
 
-        note = ctk.CTkLabel(foot, text="⏳ Scanning…", font=ctk.CTkFont(size=12),
+        note = ctk.CTkLabel(foot, text=" Scanning…", font=ctk.CTkFont(size=12),
                             text_color="#888")
         note.pack(side="left", padx=14)
 
@@ -965,7 +965,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             _apply_to_checklist()
             for b in (btn_submit, btn_off, btn_skip, btn_all):
                 b.configure(state="disabled")
-            note.configure(text="⏳ Saving to log / Google Sheet…",
+            note.configure(text=" Saving to log / Google Sheet…",
                            text_color="#F0A500")
 
             done = {"v": False}
@@ -975,7 +975,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                     return
                 done["v"] = True
                 if errs:
-                    note.configure(text="⚠ Saved locally, sync had errors",
+                    note.configure(text=" Saved locally, sync had errors",
                                    text_color=C_DANGER)
                 _close("submitted")
 
@@ -989,19 +989,19 @@ class NewspaperTracker(ctk.CTkToplevel):
             self._mark_off_day()
             _close("submitted")
 
-        btn_submit = ctk.CTkButton(foot, text="✅  Submit Day", width=140, height=34,
+        btn_submit = ctk.CTkButton(foot, text="  Submit Day", width=140, height=34,
                                    fg_color="#145A32", hover_color="#1E8449",
                                    font=ctk.CTkFont(size=13, weight="bold"),
                                    state="disabled", command=_do_submit)
         btn_submit.pack(side="right", padx=(4, 12), pady=10)
 
-        btn_skip = ctk.CTkButton(foot, text="⏭  Skip", width=80, height=34,
+        btn_skip = ctk.CTkButton(foot, text="  Skip", width=80, height=34,
                                  fg_color="#333", hover_color="#444",
                                  font=ctk.CTkFont(size=12),
                                  command=lambda: _close("skipped"))
         btn_skip.pack(side="right", padx=4, pady=10)
 
-        btn_off = ctk.CTkButton(foot, text="🏖  Off Day", width=100, height=34,
+        btn_off = ctk.CTkButton(foot, text="  Off Day", width=100, height=34,
                                 fg_color="#00254A", hover_color="#003366",
                                 font=ctk.CTkFont(size=12),
                                 state="disabled", command=_do_off_day)
@@ -1059,7 +1059,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                 popup.destroy()
                 _populate_body(new_matched, new_unknown)
 
-            ctk.CTkButton(popup, text="✅ Save Mapping", fg_color=C_SUCCESS,
+            ctk.CTkButton(popup, text=" Save Mapping", fg_color=C_SUCCESS,
                          command=_confirm_map).pack(pady=6)
 
         def _populate_body(matched, unknown, scan_error=None, methods=None):
@@ -1078,7 +1078,7 @@ class NewspaperTracker(ctk.CTkToplevel):
 
             if scan_error is not None:
                 ctk.CTkLabel(body,
-                             text=f"⚠  Couldn't scan the archive ({scan_error}) — "
+                             text=f"  Couldn't scan the archive ({scan_error}) — "
                                   f"tick papers manually below.",
                              font=ctk.CTkFont(size=12), text_color=C_DANGER,
                              anchor="w", wraplength=520, justify="left"
@@ -1087,7 +1087,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             # ── Auto-entered ──
             clips = sum(matched.values())
             ctk.CTkLabel(body,
-                         text=f"✅  Auto-entered from your clips  ({len(detected)} "
+                         text=f"  Auto-entered from your clips  ({len(detected)} "
                               f"paper{'s' if len(detected) != 1 else ''}, {clips} clips)",
                          font=ctk.CTkFont(size=13, weight="bold"),
                          text_color=C_SUCCESS, anchor="w").pack(fill="x", pady=(4, 2))
@@ -1105,7 +1105,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                     # but not impossible.
                     is_fuzzy = methods.get(paper) == "fuzzy"
                     prefix = "~ " if is_fuzzy else ""
-                    ctk.CTkLabel(row, text=f"✓  {prefix}{paper}", anchor="w",
+                    ctk.CTkLabel(row, text=f"  {prefix}{paper}", anchor="w",
                                  font=ctk.CTkFont(size=12),
                                  text_color="#F0C040" if is_fuzzy else "#CFE9CF"
                                  ).pack(side="left")
@@ -1125,7 +1125,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             # drifted apart (a typo, an abbreviation, a paper renamed).
             if unknown:
                 ctk.CTkLabel(body,
-                             text="⚠  Clips whose paper name isn't in your list "
+                             text="  Clips whose paper name isn't in your list "
                                   "— map them so this stops happening:",
                              font=ctk.CTkFont(size=11, weight="bold"),
                              text_color=C_ACCENT, anchor="w"
@@ -1139,7 +1139,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                                            f"{'s' if cnt != 1 else ''})",
                                  font=ctk.CTkFont(size=11), text_color="#E0C080",
                                  anchor="w").pack(side="left", fill="x", expand=True)
-                    ctk.CTkButton(row, text="🔗 Map", width=70, height=24,
+                    ctk.CTkButton(row, text=" Map", width=70, height=24,
                                  fg_color="#333", hover_color="#444",
                                  font=ctk.CTkFont(size=11),
                                  command=lambda r=raw_name, c=cnt: _map_unknown(r, c)
@@ -1147,7 +1147,7 @@ class NewspaperTracker(ctk.CTkToplevel):
 
             # ── The rest ──
             ctk.CTkLabel(body,
-                         text=f"❔  Not clipped today — did these arrive?  "
+                         text=f"  Not clipped today — did these arrive?  "
                               f"({len(rest)})",
                          font=ctk.CTkFont(size=13, weight="bold"),
                          text_color=C_ACCENT, anchor="w").pack(fill="x", pady=(4, 2))
@@ -1216,7 +1216,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             if not messagebox.askyesno("Off Day", f"Mark {day_str} as Off Day?", parent=self):
                 return
 
-        self._status_lbl.configure(text="⏳ Saving...", text_color="#F0A500")
+        self._status_lbl.configure(text=" Saving...", text_color="#F0A500")
         self.update()
 
         def _do():
@@ -1230,11 +1230,11 @@ class NewspaperTracker(ctk.CTkToplevel):
                     errs.append(f"Google Sheets: {e}")
             _log_entry(d.isoformat(), "off_day")
             tok = self.cfg.get("tg_token",""); cid = self.cfg.get("tg_chat_id","")
-            tg_send(tok, cid, f"🏖 *Off Day — {day_str}*")
+            tg_send(tok, cid, f" *Off Day — {day_str}*")
 
             self.after(0, lambda: [
-                self._status_lbl.configure(text=f"🏖 Off day — {day_str}", text_color=C_BLUE),
-                self._day_status_lbl.configure(text="🏖  OFF DAY"),
+                self._status_lbl.configure(text=f" Off day — {day_str}", text_color=C_BLUE),
+                self._day_status_lbl.configure(text="  OFF DAY"),
                 self._refresh_month_bar(),
                 self._refresh_month_grid() if hasattr(self, '_month_cells') else None,
             ])
@@ -1245,8 +1245,8 @@ class NewspaperTracker(ctk.CTkToplevel):
         d = self.editing_date
         total, sub, off, missed = _get_month_stats(d.year, d.month)
         self._mlbl.configure(
-            text=(f"📅 {d.strftime('%B %Y')}  |  "
-                  f"💰 ৳{total:.2f}  |  ✅ {sub} days  |  🏖 {off} off  |  ❓ {missed} missed"))
+            text=(f" {d.strftime('%B %Y')}  |  "
+                  f" ৳{total:.2f}  |   {sub} days  |   {off} off  |   {missed} missed"))
 
     # ══════════════════════════════════════════════════════
     #  MONTH VIEW TAB
@@ -1317,7 +1317,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             "auto_missed": "#5C3A00",
         }
         STATUS_ICON = {
-            "submitted": "✅", "off_day": "🏖", "auto_missed": "❓"
+            "submitted": "", "off_day": "", "auto_missed": ""
         }
 
         # Summary totals row
@@ -1325,8 +1325,8 @@ class NewspaperTracker(ctk.CTkToplevel):
         summ = ctk.CTkFrame(self._month_grid_frame, fg_color=C_SURF2, corner_radius=8)
         summ.pack(fill="x", pady=(0,10), padx=4)
         ctk.CTkLabel(summ,
-                     text=(f"  💰 Month Total: ৳{total:.2f}   ✅ {sub} submitted   "
-                           f"🏖 {off} off   ❓ {missed} missed"),
+                     text=(f"   Month Total: ৳{total:.2f}    {sub} submitted   "
+                           f" {off} off    {missed} missed"),
                      font=ctk.CTkFont(size=13), text_color="#CCC").pack(pady=8)
 
         # Day cards (7 per row)
@@ -1390,7 +1390,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         ctk.CTkLabel(top, text="Edit newspaper list — changes apply to all future entries",
                      font=ctk.CTkFont(size=12), text_color="#888").pack(side="left", padx=14, pady=10)
 
-        ctk.CTkButton(top, text="💾 Save List", width=110, height=32,
+        ctk.CTkButton(top, text=" Save List", width=110, height=32,
                       fg_color="#145A32", hover_color="#1E8449",
                       command=self._save_paper_list).pack(side="right", padx=10, pady=8)
 
@@ -1413,7 +1413,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         info.pack_propagate(False)
         ctk.CTkLabel(info, text="Tips", font=ctk.CTkFont(size=13,weight="bold"),
                      text_color=C_ACCENT).pack(pady=(14,4))
-        tips = ("• Click ✕ to remove a paper\n"
+        tips = ("• Click  to remove a paper\n"
                 "• ▲▼ to reorder\n"
                 "• Add paper with + button\n"
                 "• Save changes after editing\n\n"
@@ -1456,7 +1456,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             ctk.CTkButton(row, text="▼", width=28, height=24, fg_color="#222",
                           hover_color="#333", font=ctk.CTkFont(size=11),
                           command=lambda i=i: self._move_paper(i, 1)).pack(side="right", padx=2)
-            ctk.CTkButton(row, text="✕", width=28, height=24,
+            ctk.CTkButton(row, text="", width=28, height=24,
                           fg_color="#4A1A1A", hover_color="#6B1E1E",
                           font=ctk.CTkFont(size=11),
                           command=lambda p=paper: self._remove_paper(p)).pack(side="right", padx=(2,6))
@@ -1497,7 +1497,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         self._refresh_paper_list_ui()
         self._build_paper_rows()   # rebuild checklist
         self._load_date(self.editing_date)
-        self._papers_status.configure(text="✅ Saved!")
+        self._papers_status.configure(text=" Saved!")
         self.after(2500, lambda: self._papers_status.configure(text=""))
 
     # ══════════════════════════════════════════════════════
@@ -1530,7 +1530,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         bot.pack(fill="x"); bot.pack_propagate(False)
         self._price_status = ctk.CTkLabel(bot, text="", text_color=C_SUCCESS)
         self._price_status.pack(side="left", padx=14)
-        ctk.CTkButton(bot, text="💾 Save Prices", width=140, height=34,
+        ctk.CTkButton(bot, text=" Save Prices", width=140, height=34,
                       fg_color="#145A32", hover_color="#1E8449",
                       font=ctk.CTkFont(size=13,weight="bold"),
                       command=self._save_prices).pack(side="right", padx=12, pady=8)
@@ -1543,7 +1543,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         # Update labels in checklist
         for paper, lbl in self._price_labels.items():
             lbl.configure(text=f"৳ {self.prices.get(paper, DEFAULT_PRICES.get(paper,0)):.2f}")
-        self._price_status.configure(text="✅ Saved!")
+        self._price_status.configure(text=" Saved!")
         self.after(2500, lambda: self._price_status.configure(text=""))
 
     # ══════════════════════════════════════════════════════
@@ -1567,7 +1567,7 @@ class NewspaperTracker(ctk.CTkToplevel):
                                     font=ctk.CTkFont(size=11))
         month_entry.pack(side="left", padx=(0,8))
 
-        ctk.CTkButton(ctrl, text="🔄 Refresh", width=90, height=28,
+        ctk.CTkButton(ctrl, text=" Refresh", width=90, height=28,
                       fg_color="#1A3A5A", hover_color="#1E4A7A",
                       font=ctk.CTkFont(size=11),
                       command=self._refresh_heatmap).pack(side="left")
@@ -1577,7 +1577,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         self._hm_status.pack(side="left", padx=10)
 
         # Push to Sheets button
-        ctk.CTkButton(ctrl, text="📤 Push to Sheet", width=120, height=28,
+        ctk.CTkButton(ctrl, text=" Push to Sheet", width=120, height=28,
                       fg_color="#145A32", hover_color="#1E8449",
                       font=ctk.CTkFont(size=11),
                       command=self._push_heatmap_to_sheet).pack(side="right")
@@ -1797,11 +1797,11 @@ class NewspaperTracker(ctk.CTkToplevel):
                     rows.append(row)
                 ws.update(rows, value_input_option="USER_ENTERED")
                 self.after(0, lambda: self._hm_status.configure(
-                    text=f"✅ Pushed to Sheet: {tab_title}",
+                    text=f" Pushed to Sheet: {tab_title}",
                     text_color="#43A047"))
             except Exception as e:
                 self.after(0, lambda err=e: self._hm_status.configure(
-                    text=f"❌ {err}", text_color="#EF5350"))
+                    text=f" {err}", text_color="#EF5350"))
                 logging.error(f"_push_heatmap_to_sheet: {e}")
 
         threading.Thread(target=_do, daemon=True).start()
@@ -1833,7 +1833,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         # ── Dependency check banner ──
         if not HAS_GSPREAD:
             ctk.CTkLabel(frm,
-                text="⚠  gspread not installed.  Run:  pip install gspread google-auth",
+                text="  gspread not installed.  Run:  pip install gspread google-auth",
                 text_color=C_DANGER, font=ctk.CTkFont(size=11)).pack(anchor="w", padx=20, pady=(0,6))
 
         # Service-account JSON path
@@ -1862,7 +1862,7 @@ class NewspaperTracker(ctk.CTkToplevel):
         self._e_sheet_id.pack(anchor="w", padx=20, pady=(2,6))
 
         # Test connection button
-        ctk.CTkButton(frm, text="🔗 Test Connection", width=160, height=28,
+        ctk.CTkButton(frm, text=" Test Connection", width=160, height=28,
                       fg_color="#1A3A5A", hover_color="#1E4A7A",
                       font=ctk.CTkFont(size=12),
                       command=self._test_gs_connection).pack(anchor="w", padx=20, pady=(0,12))
@@ -1877,7 +1877,7 @@ class NewspaperTracker(ctk.CTkToplevel):
 
         self._cfg_status = ctk.CTkLabel(frm, text="", text_color=C_SUCCESS)
         self._cfg_status.pack(anchor="w", padx=20)
-        ctk.CTkButton(frm, text="💾 Save Settings", width=160, height=36,
+        ctk.CTkButton(frm, text=" Save Settings", width=160, height=36,
                       fg_color="#145A32", hover_color="#1E8449",
                       font=ctk.CTkFont(size=13,weight="bold"),
                       command=self._save_settings).pack(anchor="w", padx=20, pady=16)
@@ -1900,9 +1900,9 @@ class NewspaperTracker(ctk.CTkToplevel):
         sid   = self._e_sheet_id.get().strip()
         if not creds or not sid:
             self._cfg_status.configure(
-                text="⚠ Fill in both fields first", text_color=C_DANGER)
+                text=" Fill in both fields first", text_color=C_DANGER)
             return
-        self._cfg_status.configure(text="⏳ Testing...", text_color="#F0A500")
+        self._cfg_status.configure(text=" Testing...", text_color="#F0A500")
         self.update()
         def _test():
             try:
@@ -1910,10 +1910,10 @@ class NewspaperTracker(ctk.CTkToplevel):
                 sh = client.open_by_key(sid)
                 name = sh.title
                 self.after(0, lambda: self._cfg_status.configure(
-                    text=f"✅ Connected to: \"{name}\"", text_color=C_SUCCESS))
+                    text=f" Connected to: \"{name}\"", text_color=C_SUCCESS))
             except Exception as e:
                 self.after(0, lambda err=e: self._cfg_status.configure(
-                    text=f"❌ {err}", text_color=C_DANGER))
+                    text=f" {err}", text_color=C_DANGER))
         threading.Thread(target=_test, daemon=True).start()
 
     def _save_settings(self):
@@ -1925,7 +1925,7 @@ class NewspaperTracker(ctk.CTkToplevel):
             "gs_sheet_id":   self._e_sheet_id.get().strip(),
         }
         save_cfg(self.cfg)
-        self._cfg_status.configure(text="✅ Saved!")
+        self._cfg_status.configure(text=" Saved!")
         self.after(2500, lambda: self._cfg_status.configure(text=""))
 
     def _reset_papers(self):
@@ -1989,7 +1989,7 @@ class NewspaperTracker(ctk.CTkToplevel):
 #              self._tracker.focus_force()
 #
 #  STEP 4 — Add tracker button in setup_ui(), inside sub_btns section:
-#      ctk.CTkButton(sub_btns, text="📰 Tracker", width=90, height=40,
+#      ctk.CTkButton(sub_btns, text=" Tracker", width=90, height=40,
 #                    fg_color="#1A4A1A", hover_color="#1E6B1E",
 #                    font=F_BTN, command=self._open_tracker).pack(side="left", padx=2)
 #

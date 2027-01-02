@@ -60,20 +60,77 @@
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-7.5v-1a1.5 1.5 0 0 1 3 0V12m0-7a1.5 1.5 0 0 1 3 0v7m0-4a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1c-3 0-5-1.6-6.6-4.5L4 13.6c-.5-1 .8-2 1.7-1.3L8 14"/>',
+    brush: '<path d="m14.5 12.5 5-5a2.1 2.1 0 0 0-3-3l-5 5"/><path d="M14.5 12.5c-1.5 1.5-4 2-6.5 1.5.5 2.5 0 5-1.5 6.5 1.5-1.5 4-2 6.5-1.5-.5-2.5 0-5 1.5-6.5z"/>',
+    bandage: '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    bucket: '<path d="m5 11 7-7 7 7-7 7z"/><path d="M5 11v3a7 4.5 0 0 0 14 0v-3"/>',
+    gradient: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15c4-5 7 1 10-3 3-3 5-2 8-4"/>',
+    droplet: '<path d="M12 3s6 6.6 6 11a6 6 0 1 1-12 0c0-4.4 6-11 6-11z"/>',
+    pen: '<path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/>',
+    heart: '<path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.6c0 6.2-8.5 11.2-8.5 11.2z"/>',
+    printer: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    polygon: '<path d="M12 3l8 6-3 9H7L4 9z"/>',
+    perspective: '<path d="M4 6l12-3v14L4 20zM16 3l4 3v11l-4 0"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+    clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h4"/>',
+    memo: '<path d="M5 3h14v18l-4-3H5z"/><path d="M9 8h6M9 12h6"/>',
+    package: '<path d="M12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>',
+    laptop: '<rect x="5" y="4" width="14" height="11" rx="1.5"/><path d="M2.5 19h19l-1.5-4H4z"/>',
+    key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.5 11.5 8-8M17 6l3 3M14 9l2.5 2.5"/>',
+    wrench: '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    plane: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+    sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    save: '<path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/>',
+    belloff: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M4 4l16 16"/>',
+    rocket: '<path d="M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2M14 4c3-2 7-2 7-2s0 4-2 7l-8 8-5-5z"/><circle cx="15" cy="9" r="2"/>',
+    money: '<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 8.5c-.7-1-2-1.4-3.5-1.4-2 0-3.5 1-3.5 2.4 0 3.4 7 1.8 7 5 0 1.4-1.6 2.4-3.5 2.4-1.6 0-3-.6-3.7-1.7"/>',
+    sunrise: '<path d="M12 9V3M8.5 5.5 12 2l3.5 3.5M5 17a7 7 0 0 1 14 0M2 21h20"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1.1 2.1h-4.8c-.1-.9-.4-1.6-1.1-2.1A6 6 0 0 1 12 3z"/>',
+    briefcase: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    scroll: '<path d="M8 21h11a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0 4 0"/><path d="M10 5h9v12"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    mailbox: '<path d="M3 13a9 9 0 0 1 18 0v5H3zM21 13v6a2 2 0 0 1-2 2h-1M3 18h18"/>',
+    fire: '<path d="M12 22c4 0 7-2.9 7-6.8 0-3-2-5.2-3.5-7C14 6.5 13 4.5 13 2c-3 2-5 5-5 8-1-.5-1.8-1.4-2.3-2.5C5 9 5 11 5 13.2 5 18 8 22 12 22z"/>',
+    unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    coffee: '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2.5 2.5 0 0 1 0 5h-2"/>',
+    snow: '<path d="M12 2v20M4 6l16 12M20 6L4 18"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
+    wave: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4V4.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6V7a1.5 1.5 0 0 1 3 0v7a8 8 0 0 1-8 8h-.6c-3 0-4.8-1.4-6.2-4L2.6 14c-.6-1.2.9-2.4 2-1.5L7 14"/>',
+    steth: '<path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v3a5 5 0 0 0 10 0v-1"/><circle cx="20" cy="13" r="2.5"/>',
+    city: '<path d="M4 21V8h7v13M11 21V4h9v17M2 21h20"/>',
+    bank: '<path d="M3 9l9-6 9 6M4 9v11M9.5 9v11M14.5 9v11M20 9v11M2 20h20"/>',
+    mosque: '<path d="M12 3c1 2.5 5 4 5 8H7c0-4 4-5.5 5-8zM5 21v-8m14 8v-8M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/>',
+    ballot: '<path d="M5 12h14v9H5zM9 12V5l6-2v9M9 16h6"/>',
+    speech: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    bow: '<path d="M6 3a9 9 0 0 1 0 18M6 3c6 3 6 15 0 18M6 12h13M15 8l4 4-4 4"/>',
+    sleep: '<path d="M4 6h7l-7 7h7M13 3h7l-7 7h7"/>',
+    dotfill: '<circle cx="12" cy="12" r="7" fill="currentColor"/>',
     dot: '<circle cx="12" cy="12" r="8"/>',
     circle: '<circle cx="12" cy="12" r="8"/>'
   };
   const G = {   // glyph → icon
-    "✂": "scissors", "📰": "news", "🗞": "news", "📄": "file", "📧": "mail", "✉": "mail", "📨": "mail", "🔎": "search", "🔍": "search", "🧾": "receipt", "⚙": "gear", "✎": "pencil", "✏": "pencil",
-    "▭": "marquee", "◯": "ellipse", "➰": "lasso", "🪄": "wand", "⇋": "swap", "◐": "invert", "✥": "move", "🧽": "eraser", "⎘": "copy", "⛶": "crop", "▢": "square",
-    "🖍": "marker", "■": "redact", "↶": "undo", "↩": "undo", "↷": "redo", "↺": "reset", "📂": "folder", "📁": "folder", "🕘": "clock", "📍": "pin", "🗗": "windows", "⇲": "expand",
-    "👁": "eye", "⇆": "columns", "🗑": "trash", "↔": "arrowsH", "⇅": "arrowsV", "🔗": "link", "✓": "check", "✔": "check", "✕": "x", "✗": "x", "✖": "x",
-    "✅": "checkc", "❌": "xc", "⛔": "ban", "⚠": "alert", "⏳": "hourglass", "🔄": "refresh", "⬆": "up", "↑": "up", "⬇": "down", "↓": "down", "👉": "right",
-    "◀": "chevL", "▶": "chevR", "▾": "chevD", "☁": "cloud", "🔐": "lock", "⏸": "pause", "⏹": "stop", "⏰": "bell", "📣": "horn", "🏖": "sun", "❓": "help",
-    "🖼": "image", "📤": "upload", "☰": "menu", "⬜": "circle"
+    "\u{2702}": "scissors", "\u{1F4F0}": "news", "\u{1F5DE}": "news", "\u{1F4C4}": "file", "\u{1F4E7}": "mail", "\u{2709}": "mail", "\u{1F4E8}": "mail", "\u{1F50E}": "search", "\u{1F50D}": "search", "\u{1F9FE}": "receipt", "\u{2699}": "gear", "\u{270E}": "pencil", "\u{270F}": "pencil",
+    "\u{25AD}": "marquee", "\u{25EF}": "ellipse", "\u{27B0}": "lasso", "\u{1FA84}": "wand", "\u{21CB}": "swap", "\u{25D0}": "invert", "\u{2725}": "move", "\u{1F9FD}": "eraser", "\u{2398}": "copy", "\u{26F6}": "crop", "\u{25A2}": "square",
+    "\u{1F58D}": "marker", "\u{25A0}": "redact", "\u{21B6}": "undo", "\u{21A9}": "undo", "\u{21B7}": "redo", "\u{21BA}": "reset", "\u{1F4C2}": "folder", "\u{1F4C1}": "folder", "\u{1F558}": "clock", "\u{1F4CD}": "pin", "\u{1F5D7}": "windows", "\u{21F2}": "expand",
+    "\u{1F441}": "eye", "\u{21C6}": "columns", "\u{1F5D1}": "trash", "\u{2194}": "arrowsH", "\u{21C5}": "arrowsV", "\u{1F517}": "link", "\u{2713}": "check", "\u{2714}": "check", "\u{2715}": "x", "\u{2717}": "x", "\u{2716}": "x",
+    "\u{2705}": "checkc", "\u{274C}": "xc", "\u{26D4}": "ban", "\u{26A0}": "alert", "\u{23F3}": "hourglass", "\u{1F504}": "refresh", "\u{2B06}": "up", "\u{2191}": "up", "\u{2B07}": "down", "\u{2193}": "down", "\u{1F449}": "right",
+    "\u{25C0}": "chevL", "\u{25B6}": "chevR", "\u{25BE}": "chevD", "\u{2601}": "cloud", "\u{1F510}": "lock", "\u{23F8}": "pause", "\u{23F9}": "stop", "\u{23F0}": "bell", "\u{1F4E3}": "horn", "\u{1F3D6}": "sun", "\u{2753}": "help",
+    "\u{1F5BC}": "image", "\u{1F4E4}": "upload", "\u{2630}": "menu", "\u{2B1C}": "circle", "\u{1F319}": "moon", "\u{270B}": "hand", "\u{1F58C}": "brush", "\u{1FA79}": "bandage", "\u{1FAA3}": "bucket", "\u{1F308}": "gradient", "\u{1F4A7}": "droplet", "\u{2B1B}": "redact", "\u{2B24}": "dotfill", "\u{1F58B}": "pen", "\u{2600}": "sun", "\u{2726}": "sparkles", "\u{2B14}": "perspective", "\u{2605}": "star", "\u{2665}": "heart", "\u{27A4}": "right", "\u{27A5}": "right", "\u{2B1F}": "polygon", "\u{1F5A8}": "printer", "\u{1F4C5}": "calendar", "\u{1F4CA}": "chart", "\u{1F4C8}": "trend", "\u{1F4C9}": "trend", "\u{1F4CB}": "clipboard", "\u{1F4DD}": "memo", "\u{1F4E6}": "package", "\u{1F4F8}": "camera", "\u{1F464}": "user", "\u{1F4BB}": "laptop", "\u{1F5A5}": "laptop", "\u{1F511}": "key", "\u{1F527}": "wrench", "\u{1F310}": "globe", "\u{2708}": "plane", "\u{2728}": "sparkles", "\u{2795}": "plus", "\u{1F4BE}": "save", "\u{1F515}": "belloff", "\u{1F680}": "rocket", "\u{1F4B0}": "money", "\u{1F305}": "sunrise", "\u{1F4A1}": "bulb", "\u{1F4BC}": "briefcase", "\u{1F4D6}": "book", "\u{1F4DC}": "scroll", "\u{1F3AF}": "target", "\u{1F4ED}": "mailbox", "\u{1F525}": "fire", "\u{1F513}": "unlock", "\u{1F4F1}": "phone", "\u{2615}": "coffee", "\u{2744}": "snow", "\u{266A}": "music", "\u{1F44B}": "wave", "\u{1FA7A}": "steth", "\u{1F3D9}": "city", "\u{1F3DB}": "bank", "\u{1F54C}": "mosque", "\u{1F5F3}": "ballot", "\u{1F5E3}": "speech", "\u{1F3F9}": "bow", "\u{1F634}": "sleep", "\u{1F534}": "dotfill", "\u{1F7E2}": "dotfill", "\u{2B50}": "star", "\u{1F30D}": "globe", "\u{1F514}": "bell", "\u{2753}": "help", "\u{2754}": "help", "\u{23F1}": "clock", "\u{23ED}": "right"
   };
-  const RE = new RegExp("(" + Object.keys(G).map(k => k).join("|") + ")[\\uFE0E\\uFE0F]?", "g");
-  const TEST = new RegExp(Object.keys(G).join("|") + "|[\\uFE0E\\uFE0F]");
+  const GEN = "[\\u{1F000}-\\u{1FAFF}\\u2600-\\u27BF\\u2B00-\\u2BFF\\u2300-\\u23FF]";
+  const RE = new RegExp("(" + Object.keys(G).join("|") + "|" + GEN + ")[\\uFE0E\\uFE0F]?(?:\\u200D" + GEN + "[\\uFE0E\\uFE0F]?)*", "gu");
+  const TEST = new RegExp(Object.keys(G).join("|") + "|" + GEN + "|[\\uFE0E\\uFE0F]", "u");
   const svg = (n) => '<svg class="ic ic-' + n + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || P.dot) + "</svg>";
   const SKIP = /^(SCRIPT|STYLE|SVG|TEXTAREA|OPTION|INPUT|SELECT|TITLE)$/;
   function fixNode(tn) {
@@ -83,7 +140,7 @@
     const frag = document.createDocumentFragment(); let last = 0, m; RE.lastIndex = 0;
     while ((m = RE.exec(s))) {
       if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
-      const t = document.createElement("template"); t.innerHTML = svg(G[m[1]]); frag.appendChild(t.content.firstChild); last = m.index + m[0].length;
+      const t = document.createElement("template"); t.innerHTML = svg(G[m[1]] || "dot"); frag.appendChild(t.content.firstChild); last = m.index + m[0].length;
     }
     if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
     p.replaceChild(frag, tn);

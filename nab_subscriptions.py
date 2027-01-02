@@ -127,7 +127,7 @@ def _show_reminder(app, items):
     win.attributes("-topmost", True)
     win.grab_set()   # modal — has to be dealt with, not just clicked past
 
-    ctk.CTkLabel(win, text="📅 Subscriptions needing attention",
+    ctk.CTkLabel(win, text=" Subscriptions needing attention",
                 font=ctk.CTkFont(size=16, weight="bold"),
                 text_color="#F59E0B").pack(pady=(18, 4), padx=16)
     ctk.CTkLabel(win, text="This stays open until you close it — just so "
@@ -143,7 +143,7 @@ def _show_reminder(app, items):
             w.destroy()
         current = expiring_soon(known_papers=_known_papers(app))
         if not current:
-            ctk.CTkLabel(body, text="✅ All caught up.",
+            ctk.CTkLabel(body, text=" All caught up.",
                         font=ctk.CTkFont(size=12), text_color="#22C55E"
                         ).pack(pady=20)
             return
@@ -165,7 +165,7 @@ def _show_reminder(app, items):
                         font=ctk.CTkFont(size=11), text_color=color,
                         anchor="w").pack(anchor="w")
 
-            ctk.CTkButton(inner, text="✅ Renewed — set new date", height=26,
+            ctk.CTkButton(inner, text=" Renewed — set new date", height=26,
                          fg_color="#22C55E", hover_color="#1ca34e",
                          font=ctk.CTkFont(size=10),
                          command=lambda p=paper: _pick_new_date(app, p, _rebuild_rows)
@@ -230,7 +230,7 @@ def open_subscription_manager(app):
     win.attributes("-topmost", True)
     win.grab_set()
 
-    ctk.CTkLabel(win, text="📅 Subscription Expiry Dates",
+    ctk.CTkLabel(win, text=" Subscription Expiry Dates",
                 font=ctk.CTkFont(size=15, weight="bold"),
                 text_color="#F59E0B").pack(pady=(16, 4))
     ctk.CTkLabel(win, text=f"You'll get a reminder {WARN_DAYS_BEFORE} days "

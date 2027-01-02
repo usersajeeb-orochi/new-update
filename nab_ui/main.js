@@ -69,8 +69,8 @@
       const tick = () => { const el = $("#gTimer"); if (el) el.textContent = "Auto-denied in " + Math.max(0, left--) + "s"; };
       tick(); loginTimer = setInterval(tick, 1000);
     } else { clearInterval(loginTimer); const el = $("#gTimer"); if (el) el.textContent = "";
-      if (ev.stage === "granted") { g.style.color = "#22c55e"; g.textContent = "✅ " + t("granted"); setTimeout(start, 600); }
-      else { g.style.color = "#ef4444"; g.textContent = "⛔ " + t("denied"); } }
+      if (ev.stage === "granted") { g.style.color = "#22c55e"; g.textContent = " " + t("granted"); setTimeout(start, 600); }
+      else { g.style.color = "#ef4444"; g.textContent = " " + t("denied"); } }
   }
   on("login", onLogin);
 
@@ -174,9 +174,9 @@
     if (M.st) { M.st.paper = ev.paper; M.st.paper_clean = ev.clean; renderTop(); }
     if (ev.clean === lastDet) return;           // same paper again: no pop-up, nothing to refresh
     lastDet = ev.clean;
-    const p = $("#detectPill"); p.className = "pill"; p.style.color = "#22c55e"; p.textContent = "📍 " + ev.clean + "  (" + ev.how + ")"; clearTimeout(timers.det); timers.det = setTimeout(() => p.classList.add("hidden"), 2600); CLIPUI.refresh(true);
+    const p = $("#detectPill"); p.className = "pill"; p.style.color = "#22c55e"; p.textContent = " " + ev.clean + "  (" + ev.how + ")"; clearTimeout(timers.det); timers.det = setTimeout(() => p.classList.add("hidden"), 2600); CLIPUI.refresh(true);
   });
-  on("detect_miss", (ev) => { if (ev.tab === lastMiss && Date.now() - lastMissAt < 120000) return; lastMiss = ev.tab; lastMissAt = Date.now(); const p = $("#detectPill"); p.className = "pill"; p.style.color = "#ef4444"; p.textContent = "⚠ No paper match — tab: " + ev.tab; clearTimeout(timers.det); timers.det = setTimeout(() => p.classList.add("hidden"), 3800); });
+  on("detect_miss", (ev) => { if (ev.tab === lastMiss && Date.now() - lastMissAt < 120000) return; lastMiss = ev.tab; lastMissAt = Date.now(); const p = $("#detectPill"); p.className = "pill"; p.style.color = "#ef4444"; p.textContent = " No paper match — tab: " + ev.tab; clearTimeout(timers.det); timers.det = setTimeout(() => p.classList.add("hidden"), 3800); });
   on("learn", (ev) => {
     const c = $("#learnCard"); c.classList.remove("hidden");
     c.innerHTML = "<b>Remember this?</b><div style='margin-top:4px'>Detection picked <b>" + esc(ev.replaces || "nothing") + "</b>.<br>Always choose <b>" + esc(ev.clean) + "</b> for tabs containing:</div><input id='lrnFrag' value='" + esc(ev.fragment) + "' style='width:100%;margin-top:6px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);padding:0 8px;-webkit-user-select:text;user-select:text'><div style='color:var(--dim);font-size:11px;margin-top:3px'>" + esc((ev.url || ev.title || "").slice(0, 70)) + "</div><div class='row'><button class='btn pri' id='lrnYes'>Remember</button><button class='btn' id='lrnNo'>Not this one</button></div>";
@@ -197,10 +197,10 @@
   on("save_partial", (ev) => toast(ev.failed.length + " categor" + (ev.failed.length > 1 ? "ies" : "y") + " failed to save", "warn", 6000));
   on("snatched", () => { });
   on("recent_changed", () => { if (!$("#drawer").classList.contains("hidden")) loadRecent(); });
-  on("broadcast", (ev) => modal("<h3>📣 Message</h3><p style='white-space:pre-wrap;font-size:16px'>" + esc(ev.text) + "</p><div class='modal-actions'><button class='btn pri' id='mOk'>OK</button></div>", (c, close) => { $("#mOk").onclick = close; }));
-  on("expiry", (ev) => toast("⚠ " + ev.text, "warn", 9000));
-  on("synced", (ev) => { toast("🔄 Synced: " + ev.namespaces.join(", "), "ok", 3000); });
-  on("pause", (ev) => { const g = $("#gate"); if (ev.paused) { g.classList.remove("hidden"); document.body.classList.add("locked"); g.innerHTML = '<div class="card"><div class="big">⏸</div><h2>APP PAUSED</h2><p>Send /resume on Telegram to continue.</p></div>'; } else { g.classList.add("hidden"); document.body.classList.remove("locked"); } });
+  on("broadcast", (ev) => modal("<h3> Message</h3><p style='white-space:pre-wrap;font-size:16px'>" + esc(ev.text) + "</p><div class='modal-actions'><button class='btn pri' id='mOk'>OK</button></div>", (c, close) => { $("#mOk").onclick = close; }));
+  on("expiry", (ev) => toast(" " + ev.text, "warn", 9000));
+  on("synced", (ev) => { toast(" Synced: " + ev.namespaces.join(", "), "ok", 3000); });
+  on("pause", (ev) => { const g = $("#gate"); if (ev.paused) { g.classList.remove("hidden"); document.body.classList.add("locked"); g.innerHTML = '<div class="card"><div class="big">' + ICONS.svg("pause") + '</div><h2>APP PAUSED</h2><p>Send /resume on Telegram to continue.</p></div>'; } else { g.classList.add("hidden"); document.body.classList.remove("locked"); } });
   on("quit", () => { document.body.innerHTML = "<div style='display:flex;height:100vh;align-items:center;justify-content:center;color:#888'>NAB was closed.</div>"; setTimeout(() => window.close(), 300); });
 
   // ───────────────────────── status bar ─────────────────────────
@@ -210,8 +210,8 @@
   }
   function renderUploadChip(pending, up) {
     const b = $("#stUpload"); up = up || {};
-    if (up.running) b.textContent = "⬆ uploading… " + (up.done || 0) + (up.current ? " · " + up.current.slice(0, 26) : "");
-    else b.textContent = pending ? "⬆ " + pending + " waiting" : "⬆ all uploaded";
+    if (up.running) b.textContent = " uploading… " + (up.done || 0) + (up.current ? " · " + up.current.slice(0, 26) : "");
+    else b.textContent = pending ? " " + pending + " waiting" : " all uploaded";
     b.style.color = pending && !up.running ? "var(--warn)" : "";
   }
   async function refreshQueue() { const st = await api("state"); M.st.pending_uploads = st.pending_uploads; M.st.upload = st.upload; M.st.sync = st.sync; renderStatusCounts(); }
@@ -219,7 +219,7 @@
   $("#stUpload").onclick = async () => { const r = await api("upload_now"); toast(r.ok ? "Uploading today's files…" : r.error, r.ok ? "ok" : "warn", 2500); };
   function renderSync(s) {
     const b = $("#stSync"); if (!s) return;
-    let tx = "☁ …"; if (s.no_drive) tx = "☁ no Google key"; else if (s.offline) tx = "☁ offline"; else if (s.time) { const d = new Date(s.time * 1000); tx = "☁ synced " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+    let tx = " …"; if (s.no_drive) tx = " no Google key"; else if (s.offline) tx = " offline"; else if (s.time) { const d = new Date(s.time * 1000); tx = " synced " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     b.textContent = tx; b.style.color = s.no_drive ? "var(--bad)" : "";
   }
   $("#stSync").onclick = async () => { await api("sync_now"); toast("Syncing…", "", 1500); setTimeout(refreshQueue, 4000); };
@@ -228,7 +228,7 @@
   // updates
   on("update", (ev) => {
     const s = $("#dlStrip");
-    if (ev.stage === "downloading") { s.classList.remove("hidden"); s.textContent = "⬇  Downloading update v" + (ev.version || "") + " in background…  " + (ev.pct || 0) + "%"; }
+    if (ev.stage === "downloading") { s.classList.remove("hidden"); s.textContent = "  Downloading update v" + (ev.version || "") + " in background…  " + (ev.pct || 0) + "%"; }
     else if (ev.stage === "ready" || ev.stage === "applying" || ev.stage === "apply_error") {
       s.classList.add("hidden"); const g = $("#gate"); document.body.classList.add("locked");
       if (!$("#uGo") && !$("#uBar")) {
@@ -252,7 +252,7 @@
   async function loadRecent() {
     const r = await api("recent", { limit: 60 }), body = $("#drawerBody");
     if (!r.items.length) { body.innerHTML = "<div style='color:var(--dim);padding:20px;text-align:center'>Nothing saved yet this session.</div>"; return; }
-    body.innerHTML = r.items.map(it => '<div class="rs" data-i="' + it.i + '"><img loading="lazy" src="' + url("/thumb?w=130&p=" + encodeURIComponent(it.path)) + '"><div class="tx"><b>' + esc(it.category) + "</b><small>" + esc(it.time) + " · " + esc(it.paper || "") + "</small><small>Page " + esc(it.page) + " · Pos " + esc(it.pos) + " · " + esc(it.size) + '</small><div class="act"><button class="b" data-a="reopen">↩ Reopen</button><button class="b" data-a="retag">✏ Retag</button><button class="b" data-a="wa">WhatsApp</button><button class="b" data-a="show">📂</button><button class="b" data-a="del">🗑</button></div></div></div>').join("");
+    body.innerHTML = r.items.map(it => '<div class="rs" data-i="' + it.i + '"><img loading="lazy" src="' + url("/thumb?w=130&p=" + encodeURIComponent(it.path)) + '"><div class="tx"><b>' + esc(it.category) + "</b><small>" + esc(it.time) + " · " + esc(it.paper || "") + "</small><small>Page " + esc(it.page) + " · Pos " + esc(it.pos) + " · " + esc(it.size) + '</small><div class="act"><button class="b" data-a="reopen">↩ Reopen</button><button class="b" data-a="retag"> Retag</button><button class="b" data-a="wa">WhatsApp</button><button class="b" data-a="show">' + ICONS.svg("folder") + '</button><button class="b" data-a="del">' + ICONS.svg("trash") + '</button></div></div></div>').join("");
     { const first = body.querySelector(".rs"), top = r.items[0].path; if (first && M._rcTop && M._rcTop !== top) first.classList.add("in"); M._rcTop = top; }
     $$("#drawerBody .rs").forEach(row => {
       const it = r.items.find(x => String(x.i) === row.dataset.i);
@@ -289,7 +289,7 @@
     add("Build today's PDFs", "", () => { M.show("pdf"); setTimeout(() => { const g = $("#pdGo"); if (g && !g.disabled) g.click(); }, 1300); });
     add("Open PDF Maker", "", () => M.show("pdf")); add("Open Send by mail", "", () => M.show("mail")); add("Open Tracker", "", () => M.show("tracker"));
     add("Open OCR search", "", () => M.show("search")); add("Open Subscriptions", "", () => M.show("subs")); add("Open Screenshot Bot", "", () => M.show("shot")); add("Open PR Value Calculator", "", () => M.show("pr")); add("Open News Hunter", "", () => M.show("hunt")); add("WhatsApp setup", "", () => window.WA && WA.setup());
-    add("Lock this tab to the current paper 📍", "", () => $("#lockBtn").click());
+    add("Lock this tab to the current paper ", "", () => $("#lockBtn").click());
     add("Show / hide mini overlay", "", () => api("window", { action: "overlay" }));
     add("Settings", "", () => M.show("settings")); add("Settings: Connections (Advanced)", "", () => { M.show("settings"); SETTINGS.go("connections"); });
     add("Toggle light / dark theme", "", () => { const n = document.documentElement.getAttribute("data-mode") === "light" ? "dark" : "light"; C.theme(n); api("ui_set", { theme: n }); });
@@ -334,7 +334,7 @@
     const sm = await api("close_summary");
     if (!sm.pending) return finishClose("skip");
     let left = 30, iv;
-    modal("<h3>📁 " + t("end_title") + "</h3><p>" + sm.saves + " file(s) saved today · " + sm.pending + " not uploaded yet.</p><div class='modal-actions'><button class='btn pri' id='cNow'>" + t("upload_now_b") + "</button><button class='btn' id='cLater'>" + t("next_time") + "</button><button class='btn' id='cSkip'>" + t("skip") + "</button></div><p id='cCnt' style='color:var(--dim);font-size:12px;text-align:right'>Auto-skipping in 30s…</p><div style='text-align:right'><button class='linkish' id='cStay'>← Back to NAB</button></div>", (c, close) => {
+    modal("<h3> " + t("end_title") + "</h3><p>" + sm.saves + " file(s) saved today · " + sm.pending + " not uploaded yet.</p><div class='modal-actions'><button class='btn pri' id='cNow'>" + t("upload_now_b") + "</button><button class='btn' id='cLater'>" + t("next_time") + "</button><button class='btn' id='cSkip'>" + t("skip") + "</button></div><p id='cCnt' style='color:var(--dim);font-size:12px;text-align:right'>Auto-skipping in 30s…</p><div style='text-align:right'><button class='linkish' id='cStay'>← Back to NAB</button></div>", (c, close) => {
       const done = (ch) => { clearInterval(iv); close(); finishClose(ch); };
       $("#cNow").onclick = () => done("now"); $("#cLater").onclick = () => done("later"); $("#cSkip").onclick = () => done("skip"); $("#cStay").onclick = () => { clearInterval(iv); close(); };
       iv = setInterval(() => { left--; $("#cCnt").textContent = "Auto-skipping in " + left + "s…"; if (left <= 0) done("skip"); }, 1000);

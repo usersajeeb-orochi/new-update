@@ -6,7 +6,7 @@ from .util import tokens
 
 
 def norm(s):
-    return " ".join((s or "").lower().replace("‌", "").replace("‍", "").split())
+    return " ".join((s or "").lower().replace("‌", "").replace("\u200d", "").split())
 
 
 def _hit(term, text):

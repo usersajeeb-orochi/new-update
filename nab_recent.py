@@ -139,7 +139,7 @@ def open_recent_saves(app, limit=20):
             return
         h["path"] = new_path
         refresh(keep=i)
-        status.configure(text="✔ Renamed. (The header baked into the image is unchanged — "
+        status.configure(text=" Renamed. (The header baked into the image is unchanged — "
                               "use Reopen to re-render it.)", text_color="#22C55E")
 
     def reopen():
@@ -170,8 +170,8 @@ def open_recent_saves(app, limit=20):
 
     bar = ctk.CTkFrame(win, fg_color="transparent")
     bar.pack(fill="x", padx=16, pady=10)
-    for text, cmd, col in (("✏ RETAG", apply_retag, C_ACCENT), ("↩ REOPEN", reopen, "#2A4A7A"),
-                           ("📂 SHOW", reveal, "#333"), ("🗑 DELETE", delete, "#7A2020")):
+    for text, cmd, col in ((" RETAG", apply_retag, C_ACCENT), ("↩ REOPEN", reopen, "#2A4A7A"),
+                           (" SHOW", reveal, "#333"), (" DELETE", delete, "#7A2020")):
         ctk.CTkButton(bar, text=text, height=38, fg_color=col, font=F_BTN,
                       text_color="black" if col == C_ACCENT else "white",
                       command=cmd).pack(side="left", fill="x", expand=True, padx=3)

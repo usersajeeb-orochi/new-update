@@ -94,7 +94,7 @@ class GlobalSettingsDialog(ctk.CTkToplevel):
         self.daily_report_hour_entry.pack(side="left", padx=5)
 
         # Advanced — hidden connections (everything works out of the box)
-        ctk.CTkButton(scroll, text="🔧  Advanced…", height=34, font=F_BTN, fg_color="#1A1A1A",
+        ctk.CTkButton(scroll, text="  Advanced…", height=34, font=F_BTN, fg_color="#1A1A1A",
                       hover_color="#333", border_width=1, border_color=C_BORDER,
                       command=lambda: AdvancedConnectionsDialog(self)).pack(fill="x", pady=(10, 5))
 
@@ -136,11 +136,11 @@ class AdvancedConnectionsDialog(ctk.CTkToplevel):
     exists to override a value on THIS PC. Empty box = use the built-in value."""
 
     _FIELDS = [
-        ("drive_folder_id", "📁 Google Drive folder ID", "Where clips are uploaded and settings sync."),
-        ("cloud_url",       "🌐 Cloud bot URL",          "Heartbeat / remote commands (Render)."),
-        ("sheet_id",        "📊 Tracker Google Sheet ID", "The Tracker's spreadsheet."),
-        ("telegram_token",  "✈️ Telegram bot token",      "Takes effect after restarting NAB."),
-        ("google_key_path", "🔑 Google key file",         "Leave empty to use the key built into NAB."),
+        ("drive_folder_id", " Google Drive folder ID", "Where clips are uploaded and settings sync."),
+        ("cloud_url",       " Cloud bot URL",          "Heartbeat / remote commands (Render)."),
+        ("sheet_id",        " Tracker Google Sheet ID", "The Tracker's spreadsheet."),
+        ("telegram_token",  " Telegram bot token",      "Takes effect after restarting NAB."),
+        ("google_key_path", " Google key file",         "Leave empty to use the key built into NAB."),
     ]
 
     def __init__(self, parent):
@@ -193,7 +193,7 @@ class AdvancedConnectionsDialog(ctk.CTkToplevel):
         sm = nc.summary()
         self.info.configure(
             text=f"Using built-in values unless a box below is filled.   Google key: {sm['key_source']}."
-                 + ("   ⚠ No Google key in this build — Drive/Sheets won't work." if not sm["key_ok"] else ""))
+                 + ("    No Google key in this build — Drive/Sheets won't work." if not sm["key_ok"] else ""))
 
     def _browse_key(self):
         p = filedialog.askopenfilename(title="Google service-account key (.json)",
@@ -310,7 +310,7 @@ class MappingDialog(ctk.CTkToplevel):
             tf.pack(fill="x", padx=20, pady=(0, 6))
             trow = ctk.CTkFrame(tf, fg_color="transparent")
             trow.pack(fill="x", padx=8, pady=(8, 2))
-            self.test_entry = ctk.CTkEntry(trow, placeholder_text="🧪 Test: paste a tab title or URL here…",
+            self.test_entry = ctk.CTkEntry(trow, placeholder_text=" Test: paste a tab title or URL here…",
                                            fg_color="#000", border_color=C_BORDER)
             self.test_entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
             ctk.CTkButton(trow, text="TEST", width=60, fg_color=C_ACCENT, text_color="black",
@@ -587,11 +587,11 @@ class SourceManagerDialog(ctk.CTkToplevel):
         for item in current_list: self.lst.insert(END, item)
         ctrl = ctk.CTkFrame(self, fg_color="transparent")
         ctrl.pack(fill="x", padx=20, pady=10)
-        ctk.CTkButton(ctrl, text="⬆", width=40, fg_color="#333", command=self.move_up).pack(side="left", padx=2)
-        ctk.CTkButton(ctrl, text="⬇", width=40, fg_color="#333", command=self.move_down).pack(side="left", padx=2)
-        ctk.CTkButton(ctrl, text="🖼 Change Logo", fg_color="#1A2A4A", hover_color="#24406B",
+        ctk.CTkButton(ctrl, text="", width=40, fg_color="#333", command=self.move_up).pack(side="left", padx=2)
+        ctk.CTkButton(ctrl, text="", width=40, fg_color="#333", command=self.move_down).pack(side="left", padx=2)
+        ctk.CTkButton(ctrl, text=" Change Logo", fg_color="#1A2A4A", hover_color="#24406B",
                      command=self.change_logo_for_selected).pack(side="left", padx=2)
-        ctk.CTkButton(ctrl, text="📅 Subscriptions", fg_color="#1A2A4A", hover_color="#24406B",
+        ctk.CTkButton(ctrl, text=" Subscriptions", fg_color="#1A2A4A", hover_color="#24406B",
                      command=lambda: nab_subscriptions.open_subscription_manager(self.master)
                      ).pack(side="left", padx=2)
         ctk.CTkButton(ctrl, text="Del", fg_color="#C62828", width=60, command=self.del_item).pack(side="right", padx=2)
@@ -601,9 +601,9 @@ class SourceManagerDialog(ctk.CTkToplevel):
         self.new_name.pack(side="left", fill="x", expand=True, padx=10, pady=10)
         logo_btns = ctk.CTkFrame(add_frame, fg_color="transparent")
         logo_btns.pack(side="right", padx=10, pady=10)
-        ctk.CTkButton(logo_btns, text="📁 Browse", width=80, fg_color="#333",
+        ctk.CTkButton(logo_btns, text=" Browse", width=80, fg_color="#333",
                       command=self.add_item_with_logo).pack(side="left", padx=(0, 4))
-        ctk.CTkButton(logo_btns, text="📸 Screenshot", width=100, fg_color="#333",
+        ctk.CTkButton(logo_btns, text=" Screenshot", width=100, fg_color="#333",
                       command=self.add_item_from_screenshot).pack(side="left")
         ctk.CTkButton(self, text="SAVE & CLOSE", height=45, corner_radius=22, fg_color=C_ACCENT, font=F_BTN,
                       command=lambda: [save_callback(list(self.lst.get(0, END))), self.destroy()]).pack(fill="x", padx=20, pady=(0, 20))
@@ -655,7 +655,7 @@ class SourceManagerDialog(ctk.CTkToplevel):
             self.new_name.delete(0, END)
 
     def change_logo_for_selected(self):
-        """🖼 Change Logo — operates on whichever paper is SELECTED in the
+        """ Change Logo — operates on whichever paper is SELECTED in the
         list, not on retyped text. Typing a name to "update" a logo (the
         old only option) is one typo away from creating a stray duplicate
         instead of touching the paper you meant; selecting from the list
@@ -719,9 +719,9 @@ class SourceManagerDialog(ctk.CTkToplevel):
 
         btns = ctk.CTkFrame(picker, fg_color="transparent")
         btns.pack(pady=4)
-        ctk.CTkButton(btns, text="📁 Browse", width=120, fg_color="#333",
+        ctk.CTkButton(btns, text=" Browse", width=120, fg_color="#333",
                      command=_browse).pack(side="left", padx=6)
-        ctk.CTkButton(btns, text="📸 Screenshot", width=120, fg_color="#333",
+        ctk.CTkButton(btns, text=" Screenshot", width=120, fg_color="#333",
                      command=_screenshot).pack(side="left", padx=6)
 
     def add_item_from_screenshot(self):
@@ -735,7 +735,7 @@ class SourceManagerDialog(ctk.CTkToplevel):
             messagebox.showwarning("Name required",
                                    "Type the paper's name first, then "
                                    "take your screenshot/copy the logo, "
-                                   "then press 📸 Screenshot.")
+                                   "then press  Screenshot.")
             return
         try:
             img = None
@@ -801,9 +801,9 @@ class SourceManagerDialog(ctk.CTkToplevel):
             except Exception as e:
                 messagebox.showerror("Error", str(e), parent=prev)
 
-        ctk.CTkButton(btns, text="✅ Use This", width=120, fg_color=C_SUCCESS,
+        ctk.CTkButton(btns, text=" Use This", width=120, fg_color=C_SUCCESS,
                      command=_confirm).pack(side="left", padx=6)
-        ctk.CTkButton(btns, text="❌ Cancel", width=100, fg_color="#C62828",
+        ctk.CTkButton(btns, text=" Cancel", width=100, fg_color="#C62828",
                      command=prev.destroy).pack(side="left", padx=6)
 
     def del_item(self):

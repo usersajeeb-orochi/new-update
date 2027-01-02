@@ -499,7 +499,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
             m = dict(self.url_mappings)
             m[frag] = paper
             self.set_mappings(m)
-            self.toast(f"✔ Learned: '{frag}' → {strip_emoji_prefix(paper)}", "ok")
+            self.toast(f" Learned: '{frag}' → {strip_emoji_prefix(paper)}", "ok")
             return {"ok": True}
         return {"ok": False, "error": "That text is too generic to remember safely."}
 
@@ -510,20 +510,20 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
     def lock_tab(self):
         hwnd, title = self._last_external_hwnd, self._last_external_title
         if not hwnd or not title:
-            return {"ok": False, "error": "Click the epaper's browser tab, copy one image from it, then come back and press 📍."}
+            return {"ok": False, "error": "Click the epaper's browser tab, copy one image from it, then come back and press ."}
         if not self.paper:
             return {"ok": False, "error": "Pick a paper first."}
         key = (hwnd, re.sub(r"[\W\d_]+", "", title.lower()))
         if self._tab_locks.get(key) == self.paper:
             del self._tab_locks[key]
-            return {"ok": True, "msg": f"📍 Unlocked: {title[:28]}"}
+            return {"ok": True, "msg": f" Unlocked: {title[:28]}"}
         self._tab_locks[key] = self.paper
-        return {"ok": True, "msg": f"📍 Locked '{title[:22]}' → {self.paper_clean}"}
+        return {"ok": True, "msg": f" Locked '{title[:22]}' → {self.paper_clean}"}
 
     def clear_tab_locks(self):
         n = len(self._tab_locks)
         self._tab_locks.clear()
-        return {"ok": True, "msg": f"📍 Cleared {n} lock{'s' if n != 1 else ''}"}
+        return {"ok": True, "msg": f" Cleared {n} lock{'s' if n != 1 else ''}"}
 
     # ───────────────────────────── clipboard monitor ────────────────────────
     def start_monitor(self):
@@ -703,13 +703,13 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                         self.current_streak = getattr(self, "current_streak", 0) + 1
                         if self.current_streak > 1:
                             threading.Thread(target=lambda s=self.current_streak: _tg_send(
-                                f"🔥 <b>Streak: {s} days in a row!</b>\n💻 {PC_NAME}"), daemon=True).start()
+                                f" <b>Streak: {s} days in a row!</b>\n {PC_NAME}"), daemon=True).start()
                     else:
                         missed = (datetime.datetime.strptime(today, "%Y-%m-%d")
                                   - datetime.datetime.strptime(self.last_active_date, "%Y-%m-%d")).days
                         if missed > 1:
                             threading.Thread(target=lambda d=missed: _tg_send(
-                                f"😴 <b>Streak broken!</b> {d} days with no clips on <b>{PC_NAME}</b>."), daemon=True).start()
+                                f" <b>Streak broken!</b> {d} days with no clips on <b>{PC_NAME}</b>."), daemon=True).start()
                         self.current_streak = 0
             except Exception as e:
                 logging.error(f"ticker: {e}")
@@ -747,22 +747,22 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
             self.current_date = datetime.datetime.strptime(date_str, "%d-%m-%Y")
             self._preview_cache = None
             self.hub.emit("date", date=self.current_date.strftime("%Y-%m-%d"))
-            _tg_send(f"📅 Date set to <b>{date_str}</b> on {PC_NAME}.")
+            _tg_send(f" Date set to <b>{date_str}</b> on {PC_NAME}.")
         except ValueError:
-            _tg_send("❌ Invalid date format. Use DD-MM-YYYY.")
+            _tg_send(" Invalid date format. Use DD-MM-YYYY.")
 
     def _remote_set_paper(self, paper_name):
         from nab_telegram import _tg_send, PC_NAME
         matches = [p for p in self.paper_list if paper_name.lower() in p.lower()]
         if matches:
             self.set_paper(matches[0])
-            _tg_send(f"📰 Paper set to <b>{matches[0]}</b> on {PC_NAME}.")
+            _tg_send(f" Paper set to <b>{matches[0]}</b> on {PC_NAME}.")
         else:
-            _tg_send(f"❌ No newspaper matching '{paper_name}' found on {PC_NAME}.")
+            _tg_send(f" No newspaper matching '{paper_name}' found on {PC_NAME}.")
 
     def _set_pending_note(self, note):
         self.pending_note = note
-        self.toast(f"📝 Note from admin: {note}", "info", 12000)
+        self.toast(f" Note from admin: {note}", "info", 12000)
 
     def _skip_auto_snatch(self):
         from nab_telegram import _tg_send, PC_NAME
@@ -770,7 +770,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
             self.auto_snatch = False
             self.save_settings()
             self.hub.emit("settings_changed")
-            _tg_send(f"⏭ Auto-snatch turned <b>OFF</b> on {PC_NAME}.")
+            _tg_send(f" Auto-snatch turned <b>OFF</b> on {PC_NAME}.")
 
     def _handle_broadcast(self, rest):
         msg = (rest or "").strip()
@@ -783,13 +783,13 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
     def _tg_send_preview(self):
         from nab_telegram import _tg_send, _tg_send_photo, PC_NAME
         if not self.doc.visible_layers():
-            _tg_send(f"📭 No clips on canvas on <b>{PC_NAME}</b>.")
+            _tg_send(f" No clips on canvas on <b>{PC_NAME}</b>.")
             return
         try:
             pr = self.render_preview(900)
-            _tg_send_photo(pr["jpeg"], f"🖼 Canvas preview — {PC_NAME}")
+            _tg_send_photo(pr["jpeg"], f" Canvas preview — {PC_NAME}")
         except Exception as e:
-            _tg_send(f"❌ Preview failed: {e}")
+            _tg_send(f" Preview failed: {e}")
 
     def _upload_old_files(self, category, scope):
         threading.Thread(target=self._upload_old_files_thread, args=(category, scope), daemon=True).start()
@@ -1351,7 +1351,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                     try:
                         from nab_telegram import _tg_send, PC_NAME
                         label = "remembered on this PC" if kind == "remember" else "reopened within the grace window"
-                        threading.Thread(target=lambda: _tg_send(f"🔓 <b>NAB opened without a new request</b> ({label})\n💻 PC: <code>{PC_NAME}</code>"), daemon=True).start()
+                        threading.Thread(target=lambda: _tg_send(f" <b>NAB opened without a new request</b> ({label})\n PC: <code>{PC_NAME}</code>"), daemon=True).start()
                     except Exception:
                         pass
                 else:
@@ -1392,7 +1392,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                         self.lock_session(hb.get("why") or "session closed")
                         try:
                             from nab_telegram import _tg_send, PC_NAME
-                            _tg_send(f"🔒 <b>{PC_NAME}</b> locked: {hb.get('why')}.")
+                            _tg_send(f" <b>{PC_NAME}</b> locked: {hb.get('why')}.")
                         except Exception:
                             pass
                         return
@@ -1416,8 +1416,8 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
         self._started = True
         from nab_telegram import _tg_send, PC_NAME
         threading.Thread(target=lambda: _tg_send(
-            f"✅ <b>NAB Session Started</b>\n💻 PC: <code>{PC_NAME}</code>\n"
-            f"📰 Active paper: {self.paper}\n📅 Date: {self.current_date.strftime('%d-%m-%Y')}"), daemon=True).start()
+            f" <b>NAB Session Started</b>\n PC: <code>{PC_NAME}</code>\n"
+            f" Active paper: {self.paper}\n Date: {self.current_date.strftime('%d-%m-%Y')}"), daemon=True).start()
         import nab_auth
         threading.Thread(target=nab_auth.TelegramAuth.run_background_listener, args=(self,), daemon=True,
                          name="NAB-TGListener").start()
@@ -1481,8 +1481,8 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 el = int(time.time() - ta._session_start)
                 hrs, rem = divmod(el, 3600)
                 threading.Thread(target=_tg_send, args=(
-                    f"🔴 <b>NAB Closed</b>\n\n💻 PC: <code>{PC_NAME}</code>\n🕐 Session: {hrs}h {rem // 60}m\n"
-                    f"💾 Files saved: {len(self.session_history)}",), daemon=True).start()
+                    f" <b>NAB Closed</b>\n\n PC: <code>{PC_NAME}</code>\n Session: {hrs}h {rem // 60}m\n"
+                    f" Files saved: {len(self.session_history)}",), daemon=True).start()
         except Exception as e:
             logging.error(f"shutdown: {e}")
         self.save_settings()

@@ -67,7 +67,7 @@
   }
   function paint(err) {
     const order = group(items), flat = [];
-    box.innerHTML = `<div class="panel-h"><b>Phone clips</b><span class="tag" id="phN">${items.length}</span><span class="grow"></span><button class="mini" id="phR" title="Refresh">↻</button><button class="mini" id="phU" title="Epaper address of each paper">⚙</button></div>` +
+    box.innerHTML = `<div class="panel-h"><b>Phone clips</b><span class="tag" id="phN">${items.length}</span><span class="grow"></span><button class="mini" id="phR" title="Refresh">↻</button><button class="mini" id="phU" title="Epaper address of each paper">${ICONS.svg("globe")}</button></div>` +
       (using ? `<div class="ph-using"><span>In use: <b>${esc(using.paper)}</b> p${esc(using.page)} ${esc(using.position)}</span><span class="grow"></span><button class="mini" id="phBack">Put back</button><button class="mini pri" id="phDone">Done</button></div>` : "") +
       (err ? `<div class="tag warn" style="display:block;margin:6px 0">${esc(err)}</div>` : "") +
       `<div class="ph-list">` + (order.length ? order.map(([n, arr, byPaper]) => `<div class="ph-g${byPaper ? "" : " pri"}"><div class="ph-gh">${esc(n)} <i>${arr.length}</i>${byPaper ? `<img class="plg" alt="" src="${url("/logo?n=" + encodeURIComponent(n))}" onerror="this.remove()">` : ""}</div>${arr.map(x => { flat.push(x); return card(x, flat.length - 1); }).join("")}</div>`).join("")

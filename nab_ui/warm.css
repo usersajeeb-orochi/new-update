@@ -256,3 +256,17 @@ body.depth .rail .rb,body.depth .rail .rb.active{transform:none;box-shadow:none}
 body.depth .rail .rb.active{box-shadow:inset 0 1px 0 #fff,0 6px 16px -10px rgba(150,80,50,.55)}
 @media (max-height:760px){.rb{height:48px}}
 @media (max-height:600px){.rb{height:42px}.rb small{display:none}}
+
+/* Liquid glass tabs (NAB): clear water-drop, no chocolate/orange */
+:root,[data-theme=light]{--acc:#007aff;--acc2:#0066d6;--accrgb:0,122,255;--grad:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.4))}
+[data-theme=dark]{--acc:#0a84ff;--acc2:#409cff;--accrgb:10,132,255;--grad:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.16))}
+.ps-tabs,.tk-tabs{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.16));border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 24px rgba(31,38,52,.10);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%)}
+.ps-tab,.tk-tabs button{background:transparent!important;border:1px solid transparent!important;border-radius:999px!important;box-shadow:none!important;color:#48484a!important}
+.ps-tab:hover,.tk-tabs button:hover{background:rgba(255,255,255,.35)!important;color:#1c1c1e!important}
+.ps-tab.on,.tk-tabs button.on,.tb.active,.rb.active span{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.48))!important;color:#1c1c1e!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(31,38,52,.14)!important}
+[data-theme=dark] .ps-tab,[data-theme=dark] .tk-tabs button{color:rgba(255,255,255,.72)!important}
+[data-theme=dark] .ps-tab.on,[data-theme=dark] .tk-tabs button.on,[data-theme=dark] .tb.active,[data-theme=dark] .rb.active span{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.18))!important;color:#fff!important;border-color:rgba(255,255,255,.38)!important}
+.save{background:rgba(28,28,30,.88)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(0,0,0,.18)!important}
+.save:hover{background:rgba(44,44,46,.92)!important}
+body.slow .save{background:#1c1c1e}
+input[type=range]{accent-color:#007aff}

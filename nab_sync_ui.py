@@ -1,4 +1,4 @@
-# nab_sync_ui.py — "🔄 Sync" dialog: status, sync now, change history.
+# nab_sync_ui.py — " Sync" dialog: status, sync now, change history.
 import os
 import time
 import threading
@@ -27,7 +27,7 @@ def _status_text(app):
     if res:
         if res["pulled"]: bits.append("received: " + ", ".join(res["pulled"]))
         if res["pushed"]: bits.append("sent: " + ", ".join(res["pushed"]))
-        if res["conflicts"]: bits.append("⚠ conflicts (your copy saved): " + ", ".join(res["conflicts"]))
+        if res["conflicts"]: bits.append(" conflicts (your copy saved): " + ", ".join(res["conflicts"]))
     return (f"● Synced {ago}s ago" + (" — " + "; ".join(bits) if bits else " — everything up to date")), \
         ("#F59E0B" if res and res["conflicts"] else "#22C55E")
 
@@ -107,8 +107,8 @@ def open_sync_dialog(app):
 
     bar = ctk.CTkFrame(win, fg_color="transparent")
     bar.pack(fill="x", padx=20, pady=(0, 14))
-    ctk.CTkButton(bar, text="🔄 SYNC NOW", fg_color=C_ACCENT, text_color="black", command=sync_now).pack(side="left", padx=3)
-    ctk.CTkButton(bar, text="📜 LOCAL LOG", fg_color="#333", command=open_log).pack(side="left", padx=3)
+    ctk.CTkButton(bar, text=" SYNC NOW", fg_color=C_ACCENT, text_color="black", command=sync_now).pack(side="left", padx=3)
+    ctk.CTkButton(bar, text=" LOCAL LOG", fg_color="#333", command=open_log).pack(side="left", padx=3)
     ctk.CTkButton(bar, text="↻ HISTORY", fg_color="#333", command=load_history).pack(side="left", padx=3)
     refresh()
     return win

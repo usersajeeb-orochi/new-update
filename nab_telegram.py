@@ -278,7 +278,7 @@ def _tg_answer_callback_query(callback_query_id, text=""):
 
 def _tg_edit_message(chat_id, message_id, text):
     """Edit an already-sent message — used to update the login-request
-    message in place (e.g. to '✅ Approved by Alice') once someone acts on
+    message in place (e.g. to ' Approved by Alice') once someone acts on
     it, instead of leaving a stale button and posting a separate reply."""
     if _broker_enabled():
         _broker.tg_edit_message(chat_id, message_id, text)

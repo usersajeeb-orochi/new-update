@@ -139,7 +139,7 @@ def process_single_pdf_task(payload):
     name = os.path.basename(output_pdf_path)
 
     if not jpg_files:
-        return (False, f"⏭ Skipped (no images): {name}")
+        return (False, f" Skipped (no images): {name}")
 
     SIZE_THRESHOLD = 400 * 1024
     failed = []
@@ -204,18 +204,18 @@ def process_single_pdf_task(payload):
                 failed.append(f"{os.path.basename(jpg)} ({type(e).__name__})")
 
         if pages == 0:
-            return (False, f"❌ {name}: every page failed "
+            return (False, f" {name}: every page failed "
                            f"({len(failed)} image(s))")
 
         c.save()
         if failed:
             shown = ", ".join(failed[:3])
             more = f" +{len(failed)-3} more" if len(failed) > 3 else ""
-            return (True, f"⚠ {name} — {pages} page(s), SKIPPED: {shown}{more}")
-        return (True, f"✅ {name} — {pages} page(s)")
+            return (True, f" {name} — {pages} page(s), SKIPPED: {shown}{more}")
+        return (True, f" {name} — {pages} page(s)")
 
     except Exception as e:
-        return (False, f"❌ {name}: {type(e).__name__}: {e}")
+        return (False, f" {name}: {type(e).__name__}: {e}")
 
 
 # ---------- TASK BUILDER ----------
@@ -442,14 +442,14 @@ def start_processing(folder, logger_func, pbar, lbl, btn):
     else:
         mode_text = "RAW QUALITY (OFF)"
 
-    logger_func(f"🚀 STARTED ({mode_text}): {folder}")
+    logger_func(f" STARTED ({mode_text}): {folder}")
     # Scanning is now shown as its own step — it used to run on the main
     # thread BEFORE this function returned, which froze the whole PDF Maker
     # window (no progress bar, no log line, nothing) for however long it took
     # to walk every category/subfolder. That walk, and building the combined-
     # group file lists, now happens inside the same background thread as the
     # actual PDF rendering.
-    lbl.config(text="🔎 Scanning folder…")
+    lbl.config(text=" Scanning folder…")
 
     def run_in_thread():
         start_time = time.time()
@@ -458,14 +458,14 @@ def start_processing(folder, logger_func, pbar, lbl, btn):
             tasks = build_pdf_tasks(folder)
         except Exception as e:
             lbl.after(0, lambda e=e: [
-                logger_func(f"❌ Could not scan folder: {e}"),
+                logger_func(f" Could not scan folder: {e}"),
                 btn.config(state="normal", bg=COLOR_ACCENT)])
             return
 
         total = len(tasks)
         if total == 0:
             lbl.after(0, lambda: [
-                logger_func("⚠️ No PDFs to create — check the folder, "
+                logger_func(" No PDFs to create — check the folder, "
                            "Categories tab, and Blacklist."),
                 btn.config(state="normal", bg=COLOR_ACCENT)])
             return
@@ -482,7 +482,7 @@ def start_processing(folder, logger_func, pbar, lbl, btn):
                     try:
                         success, msg = future.result()
                     except Exception as e:
-                        success, msg = False, f"❌ Worker crashed: {e}"
+                        success, msg = False, f" Worker crashed: {e}"
                     if success:
                         ok += 1
                     lbl.after(0, lambda m=msg: logger_func(m))
@@ -493,13 +493,13 @@ def start_processing(folder, logger_func, pbar, lbl, btn):
                         lbl.config(text=f"Progress: {c}/{total}")
                     lbl.after(0, update_prog)
         except Exception as e:
-            lbl.after(0, lambda e=e: logger_func(f"❌ Engine failed: {e}"))
+            lbl.after(0, lambda e=e: logger_func(f" Engine failed: {e}"))
 
         elapsed = time.time() - start_time
 
         def finish():
-            lbl.config(text=f"✅ {ok}/{total} in {elapsed:.1f}s")
-            logger_func(f"✨ FINISHED — {ok}/{total} PDFs in {elapsed:.1f}s")
+            lbl.config(text=f" {ok}/{total} in {elapsed:.1f}s")
+            logger_func(f" FINISHED — {ok}/{total} PDFs in {elapsed:.1f}s")
             btn.config(state="normal", bg=COLOR_ACCENT)
             if CFG.get("play_sound", True) and sys.platform == "win32":
                 try:
@@ -631,7 +631,7 @@ def open_smart_settings(root):
     notebook.pack(fill="both", expand=True, padx=14, pady=14)
 
     # 1. CATEGORIES
-    tab_cat = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_cat, text=" 📁 Categories ")
+    tab_cat = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_cat, text="  Categories ")
     frame_c = Frame(tab_cat, bg=COLOR_CARD); frame_c.pack(fill="both", expand=True, padx=12, pady=12)
     lb_cat = Listbox(frame_c, bg=COLOR_BG, fg=COLOR_TEXT, bd=0, font=_f(10, False))
     lb_cat.pack(side="left", fill="both", expand=True)
@@ -652,7 +652,7 @@ def open_smart_settings(root):
                 insertbackground="white"); e_c.pack(side="right", padx=8, fill="y")
 
     # 2. PRIORITY
-    tab_prio = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_prio, text=" 📰 Priority ")
+    tab_prio = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_prio, text="  Priority ")
     frame_p = Frame(tab_prio, bg=COLOR_CARD); frame_p.pack(fill="both", expand=True, padx=12, pady=12)
     lb_prio = Listbox(frame_p, bg=COLOR_BG, fg=COLOR_TEXT, bd=0, font=_f(10, False))
     lb_prio.pack(side="left", fill="both", expand=True)
@@ -685,7 +685,7 @@ def open_smart_settings(root):
                 insertbackground="white"); e_p.pack(side="right", padx=8, fill="y")
 
     # 3. GROUPS
-    tab_grp = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_grp, text=" 📂 Groups ")
+    tab_grp = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_grp, text="  Groups ")
     frame_g = Frame(tab_grp, bg=COLOR_CARD); frame_g.pack(fill="both", expand=True, padx=12, pady=12)
     frame_gl = Frame(frame_g, bg=COLOR_CARD); frame_gl.pack(side="left", fill="both", expand=True, padx=4)
     Label(frame_gl, text="Group Name", bg=COLOR_CARD, fg=COLOR_ACCENT, font=_f(9)).pack(pady=4)
@@ -742,12 +742,12 @@ def open_smart_settings(root):
             lb_grps.delete(lb_grps.curselection()); txt_grps.delete("1.0", "end")
             save_config(CFG)
     btn_g = Frame(tab_grp, bg=COLOR_CARD); btn_g.pack(fill="x", padx=12, pady=8)
-    create_rounded_button(btn_g, "💾 Save Folders", save_grp, COLOR_ACCENT, COLOR_BG).pack(side="right", padx=4)
-    create_rounded_button(btn_g, "🗑 Delete", del_grp, COLOR_DANGER).pack(side="left", padx=4)
-    create_rounded_button(btn_g, "➕ New Group", add_grp, COLOR_SUCCESS).pack(side="left", padx=4)
+    create_rounded_button(btn_g, " Save Folders", save_grp, COLOR_ACCENT, COLOR_BG).pack(side="right", padx=4)
+    create_rounded_button(btn_g, " Delete", del_grp, COLOR_DANGER).pack(side="left", padx=4)
+    create_rounded_button(btn_g, " New Group", add_grp, COLOR_SUCCESS).pack(side="left", padx=4)
 
     # 4. MERGE ONLY
-    tab_mrg = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_mrg, text=" 🔕 Merge Only ")
+    tab_mrg = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_mrg, text="  Merge Only ")
     frame_m = Frame(tab_mrg, bg=COLOR_CARD); frame_m.pack(fill="both", expand=True, padx=12, pady=12)
     lb_mrg = Listbox(frame_m, bg=COLOR_BG, fg=COLOR_WARN, bd=0, font=_f(10, False))
     lb_mrg.pack(side="left", fill="both", expand=True)
@@ -770,7 +770,7 @@ def open_smart_settings(root):
                 insertbackground="white"); e_m.pack(side="right", padx=8, fill="y")
 
     # 5. BLACKLIST
-    tab_blk = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_blk, text=" 🚫 Ignore ")
+    tab_blk = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_blk, text="  Ignore ")
     frame_b = Frame(tab_blk, bg=COLOR_CARD); frame_b.pack(fill="both", expand=True, padx=12, pady=12)
     lb_blk = Listbox(frame_b, bg=COLOR_BG, fg=COLOR_DANGER, bd=0, font=_f(10, False))
     lb_blk.pack(side="left", fill="both", expand=True)
@@ -793,7 +793,7 @@ def open_smart_settings(root):
                 insertbackground="white"); e_b.pack(side="right", padx=8, fill="y")
 
     # 6. FILE NAMING
-    tab_files = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_files, text=" 📝 Renamer ")
+    tab_files = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_files, text="  Renamer ")
     file_frame = Frame(tab_files, bg=COLOR_CARD); file_frame.pack(fill="both", expand=True, padx=12, pady=12)
     frame_fl = Frame(file_frame, bg=COLOR_CARD); frame_fl.pack(side="left", fill="both", expand=True, padx=(0, 4))
     Label(frame_fl, text="Original Folder", bg=COLOR_CARD, fg=COLOR_ACCENT, font=_f(9)).pack(pady=4)
@@ -850,12 +850,12 @@ def open_smart_settings(root):
             lb_files.delete(lb_files.curselection()); entry_pattern.delete(0, "end")
             save_config(CFG)
     file_btns = Frame(tab_files, bg=COLOR_CARD); file_btns.pack(fill="x", padx=12, pady=8)
-    create_rounded_button(file_btns, "💾 Update", save_file_map, COLOR_ACCENT, COLOR_BG).pack(side="right", padx=4)
-    create_rounded_button(file_btns, "🗑 Delete", del_file_map, COLOR_DANGER).pack(side="left", padx=4)
-    create_rounded_button(file_btns, "➕ Add", add_file_map, COLOR_SUCCESS).pack(side="left", padx=4)
+    create_rounded_button(file_btns, " Update", save_file_map, COLOR_ACCENT, COLOR_BG).pack(side="right", padx=4)
+    create_rounded_button(file_btns, " Delete", del_file_map, COLOR_DANGER).pack(side="left", padx=4)
+    create_rounded_button(file_btns, " Add", add_file_map, COLOR_SUCCESS).pack(side="left", padx=4)
 
     # 7. GENERAL
-    tab_gen = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_gen, text=" ⚙ General ")
+    tab_gen = Frame(notebook, bg=COLOR_CARD); notebook.add(tab_gen, text="  General ")
     var_open    = BooleanVar(value=CFG.get("auto_open", True))
     var_sound   = BooleanVar(value=CFG.get("play_sound", True))
     var_comp_en = BooleanVar(value=CFG.get("compress_enabled", True))
@@ -958,12 +958,12 @@ def main():
                 cinema.set_bg(path)
 
         foot = Frame(root, bg=COLOR_BG); foot.pack(fill="x", pady=14, padx=18)
-        btn_run = create_rounded_button(foot, "🚀 START ENGINE", lambda: None,
+        btn_run = create_rounded_button(foot, " START ENGINE", lambda: None,
                                         COLOR_ACCENT, COLOR_BG)
         btn_run.pack(side="left", fill="x", expand=True, padx=4)
-        create_rounded_button(foot, "🖼️ SET BG", change_bg, COLOR_CARD)\
+        create_rounded_button(foot, " SET BG", change_bg, COLOR_CARD)\
             .pack(side="left", fill="x", expand=True, padx=4)
-        create_rounded_button(foot, "⚙ SETTINGS", lambda: open_smart_settings(root),
+        create_rounded_button(foot, " SETTINGS", lambda: open_smart_settings(root),
                               COLOR_CARD).pack(side="right", fill="x", expand=True, padx=4)
 
         def start_logic():
@@ -973,7 +973,7 @@ def main():
                 start_processing(f, cinema.write_log, pbar, lbl, btn_run)
         btn_run.config(command=start_logic)
 
-        # --auto-folder <path>: launched from NAB's "📅 PDF for Today" button.
+        # --auto-folder <path>: launched from NAB's " PDF for Today" button.
         # Skips the folder picker entirely and starts processing the moment
         # the window is up, instead of making the operator browse to the
         # same day folder they'd pick every single day anyway.
@@ -986,7 +986,7 @@ def main():
             root.after(300, lambda: start_processing(
                 auto_folder, cinema.write_log, pbar, lbl, btn_run))
         elif auto_folder:
-            cinema.write_log(f"❌ Folder not found: {auto_folder}")
+            cinema.write_log(f" Folder not found: {auto_folder}")
 
         root.mainloop()
     except Exception as e:

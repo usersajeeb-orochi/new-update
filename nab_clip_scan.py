@@ -44,7 +44,7 @@ def nab_base_root():
 
 # Learned spellings, one file per PC (not synced between machines). A raw
 # filename name that doesn't match anything — a typo, a house abbreviation,
-# a paper renamed since — gets mapped here once (via the tracker's "🔗 Map"
+# a paper renamed since — gets mapped here once (via the tracker's " Map"
 # button on an unmatched clip) and auto-matches every time after that,
 # instead of showing up as "unknown" forever.
 ALIASES_FILE = os.path.join(_DOC, "nab_paper_aliases.json")
@@ -226,7 +226,7 @@ def _name_key(s):
 def resolve_paper(name, paper_list):
     """Map a mapping/lock value onto the exact entry in paper_list.
     A mapping typed without the emoji prefix ("New Age") used to fail the
-    plain `in paper_list` check against "📰 New Age" and silently select
+    plain `in paper_list` check against " New Age" and silently select
     nothing."""
     if not name:
         return None
@@ -249,7 +249,7 @@ def detect_paper(context, signal_text, url_mappings, paper_list,
       1. URL/title mapping — the LONGEST matching fragment wins, and a
          fragment whose paper can't be resolved is skipped (next-longest
          is tried) rather than ending the search.
-      2. An explicit 📍 lock for this tab (operator intent beats a guess,
+      2. An explicit  lock for this tab (operator intent beats a guess,
          but never beats a real mapping match — an accidental lock must not
          be able to override genuine detection).
       3. Paper-NAME match against title/URL, only when allowed: sites whose
@@ -306,16 +306,16 @@ def explain_detection(text, url_mappings, paper_list):
             winner, tag = paper, "  ← WINS (longest resolvable match)"
         elif not paper:
             tag = "  (skipped — paper not in your list)"
-        lines.append(f"✔ '{frag}' → {val}{tag}")
+        lines.append(f" '{frag}' → {val}{tag}")
     if winner:
         return winner, lines
     paper, how, detail = detect_paper(text, text, url_mappings, paper_list,
                                       allow_name_fallback=True)
     if paper:
-        lines.append(f"✔ No mapping matched, but the paper NAME '{detail}' appears "
+        lines.append(f" No mapping matched, but the paper NAME '{detail}' appears "
                      f"in the text → {paper} (only used right after copying an image)")
         return paper, lines
-    lines.append("✘ No mapping fragment is contained in this text, and no paper name "
+    lines.append(" No mapping fragment is contained in this text, and no paper name "
                  "of 5+ letters appears in it.")
     lines.append("Add a fragment that appears in the text above (domain or a distinctive title word).")
     return None, lines

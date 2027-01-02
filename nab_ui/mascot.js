@@ -9,7 +9,7 @@
   const L = {
     click: [["tap", "excited", ["Yes? You rang?", "Boop received. Processing… ok done.", "I'm not saying I'm the best intern, but…"]],
     ["react_surprised", "surprised", ["Bro. Personal space.", "Eep! Warn a guy first!", "Who touched me?!"]],
-    ["heart_hug", "embarrassed", ["Aww, a boop! Take my heart ♥", "Okay fine, you can stay."]],
+    ["heart_hug", "embarrassed", ["Aww, a boop! Take my heart ", "Okay fine, you can stay."]],
     ["react", "happy", ["Gaming break? …No? Fine.", "Pause. Controller down."]],
     ["react_happy", "happy", ["Stonks (that's you)", "Certified clip-slayer.", "You're cooking. Chef's kiss."]],
     ["react_angry", "angry", ["Not the hair. NOT. THE. HAIR.", "I will remember this.", "This is fine. (It is not fine.)"]]],
@@ -17,7 +17,7 @@
     paste: ["Ooh, fresh clip. Mine now.", "Clip acquired. Nice.", "That's a lot of newspaper, boss."],
     paste2: ["Another one?! Hungry today.", "Clips stacking up like my snack pile.", "Chop chop, we're on a roll."],
     cat: ["Big brain pick.", "Ooh, that folder? Bold.", "Categories assigned. Very organised, much wow."],
-    ok: ["Saved. Easy money.", "Another one for the archive 📰", "Yeet! Into the folder it goes."],
+    ok: ["Saved. Easy money.", "Another one for the archive ", "Yeet! Into the folder it goes."],
     fail: ["Oh no. Oh NO. It's not saving.", "This is fine… (it's on fire)", "Bruh. The save failed."],
     miss: ["Psst. You forgot to save that clip!", "Clip's just sitting there… waiting…", "Unsaved clip alert"],
     work: ["Uploading… go touch grass.", "Beep boop, working on it."],
@@ -285,13 +285,13 @@
   function setS(s, spr, sec, fl) { st = s; sT = now(); if (spr) sp = spr; if (fl !== undefined) flip = fl; until = sec ? now() + sec : 0; }
   function idle() { path = []; goal = null; setS("idle", "sit", 0, false); wait(rnd(.3, 1.5)); }
   function fx(ch, col, dx, dy, fs) {
-    if (slow()) return; const e = document.createElement("span"), d = dim(); e.className = "rkfx"; e.textContent = ch;
+    if (slow()) return; const e = document.createElement("span"), d = dim(); e.className = "rkfx"; const _fx = { heart: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.6c0 6.2-8.5 11.2-8.5 11.2z"/></svg>', star: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>', music: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', snow: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4 6l16 12M20 6L4 18"/></svg>' }; if (_fx[ch]) e.innerHTML = _fx[ch]; else e.textContent = ch;
     e.style.cssText = `--x:${x + rnd(-d.w * .2, d.w * .2)}px;--y:${y - d.h * .85}px;--dx:${dx}px;--dy:${dy}px;color:${col};font-size:${fs || 18}px`;
     layer.appendChild(e); setTimeout(() => e.remove(), 1400);
   }
   function react(spr, f, text, sec) {
     act = now(); path = []; goal = null; setS("react", spr, sec || 2.8); say(text, f);
-    if (spr === "react_happy") for (let i = 0; i < 3; i++) fx("♥", "#f27ba3", rnd(-40, 40), -80, 20);
+    if (spr === "react_happy") for (let i = 0; i < 3; i++) fx("heart", "#f27ba3", rnd(-40, 40), -80, 20);
     if (spr === "react_surprised" || spr === "react_angry") fx("!", "#e0392b", 0, -50, 28);
   }
   function sleep() { path = []; goal = null; setS("sleep", "sleep"); say(ln("nap"), "sleepy", 4000); }
@@ -300,7 +300,7 @@
   function fall(a, b) { vx = a; vy = b; cur = null; setS("fall", "jump"); }
   function changeSkin(id) {
     if (!R.skins || !R.skins[id] || id === R.skinId || R.switching || (HK.skinOk && !HK.skinOk(id))) return; R.switching = true; act = now();
-    for (let i = 0; i < 9; i++) fx("✦", pick(["#f5a623", "#7b72d9", "#4fb6e0", "#f27ba3"]), rnd(-80, 80), rnd(-90, -20), 18);
+    for (let i = 0; i < 9; i++) fx("star", pick(["#f5a623", "#7b72d9", "#4fb6e0", "#f27ba3"]), rnd(-80, 80), rnd(-90, -20), 18);
     if (pet) pet.style.opacity = "0";
     setTimeout(() => loadSkin(id, () => { R.switching = false; if (pet) pet.style.opacity = ""; if (R.on) say(ln("outfit"), "wink"); }), 260);
   }
@@ -383,7 +383,7 @@
     const g = st !== "drag" && st !== "fall"; sh.style.display = g ? "block" : "none"; sh.style.width = dd.w * .55 * (1 - bob / R.size) + "px"; sh.style.transform = `translate(${x - dd.w * .275 * (1 - bob / R.size)}px,${y - 4}px)`;
     if (nameEl) { if (TAG) { if (nameEl.textContent !== NAME) nameEl.textContent = NAME; nameEl.style.display = "block"; const nw_ = nameEl.offsetWidth, nh_ = nameEl.offsetHeight; nameEl.style.transform = `translate(${Math.round(clamp(x - nw_ / 2, 2, W - nw_ - 2))}px,${Math.round(Math.min(y + 3, H - nh_ - 2))}px)`; } else nameEl.style.display = "none"; }
     if (HK.onFrame) HK.onFrame({ x, y, w: dd.w, h: dd.h, bob, flip, st, now: nw });
-    if (nw > fxT) { if (st === "sleep") { fx("z", "#7b72d9", 24, -60, 18); fxT = nw + 1.3 } else if (st === "dance") { fx("♪", "#f5a623", rnd(-40, 40), -70, 20); fxT = nw + .5 } }
+    if (nw > fxT) { if (st === "sleep") { fx("z", "#7b72d9", 24, -60, 18); fxT = nw + 1.3 } else if (st === "dance") { fx("music", "#f5a623", rnd(-40, 40), -70, 20); fxT = nw + .5 } }
     if (bub.style.display === "flex") {
       if (nw > bubT) bub.style.display = "none";
       else { const bw = bub.offsetWidth, bh = bub.offsetHeight, l = clamp(x - bw / 2, 4, W - bw - 4), tp = Math.max(4, y - dd.h - bob - bh - 14); bub.style.transform = `translate(${l}px,${tp}px)`; bub.style.setProperty("--tx", clamp(x - l, 16, bw - 16) + "px"); }

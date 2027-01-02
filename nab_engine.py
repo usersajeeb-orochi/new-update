@@ -59,32 +59,32 @@ DEFAULT_CATS = {
 }
 
 DEFAULT_PAPERS = [
-    "⭐ Daily Star", "📊 TBS", "💹 Financial Express", "👁️ Daily Observer",
-    "🇧🇩 Dhaka Tribune", "📰 New Age", "☀️ Daily Sun", "🌍 New Nation",
-    "🏛️ Asian Age", "🇧🇩 Bangladesh Today", "📜 TOB", "🌅 Prothom Alo",
-    "🕒 Samakal", "🗳️ Ittefaq", "🏹 Jugantor", "🗣️ Kaler Kantha",
-    "🏛️ Janakantha", "🕌 Naya Diganta", "🖋️ Daily Inqilab", "💼 Bonik Barta",
-    "🇧🇩 Bangladesh Pratidin", "📰 Sangbad", "📅 Jaijaidin", "👤 Manabzamin",
-    "⏰ Amader Shomoy", "📈 Sharebiz", "📅 Ajker Patrika",
-    "🇧🇩 Protidiner Bangladesh", "💡 Shomoyer Alo", "🗞️ Pratidiner Sangbad",
-    "🏙️ Desh Rupantor", "🔔 Kalbela", "🇧🇩 Rupali Bangladesh",
-    "📖 Khoborer Kagoj", "📰 Amardesh", "💡 Alokito Bangladesh"]
+    " Daily Star", " TBS", " Financial Express", " Daily Observer",
+    " Dhaka Tribune", " New Age", " Daily Sun", " New Nation",
+    " Asian Age", " Bangladesh Today", " TOB", " Prothom Alo",
+    " Samakal", " Ittefaq", " Jugantor", " Kaler Kantha",
+    " Janakantha", " Naya Diganta", " Daily Inqilab", " Bonik Barta",
+    " Bangladesh Pratidin", " Sangbad", " Jaijaidin", " Manabzamin",
+    " Amader Shomoy", " Sharebiz", " Ajker Patrika",
+    " Protidiner Bangladesh", " Shomoyer Alo", " Pratidiner Sangbad",
+    " Desh Rupantor", " Kalbela", " Rupali Bangladesh",
+    " Khoborer Kagoj", " Amardesh", " Alokito Bangladesh"]
 
 DEFAULT_URLS = {
-    "prothom alo": "🌅 Prothom Alo", "prothomalo": "🌅 Prothom Alo",
-    "daily star": "⭐ Daily Star", "thedailystar": "⭐ Daily Star",
-    "tbs": "📊 TBS", "financial express": "💹 Financial Express",
-    "observer": "👁️ Daily Observer", "dhaka tribune": "🇧🇩 Dhaka Tribune",
-    "new age": "📰 New Age", "daily sun": "☀️ Daily Sun",
-    "samakal": "🕒 Samakal", "ittefaq": "🗳️ Ittefaq",
-    "jugantor": "🏹 Jugantor", "kaler kantho": "🗣️ Kaler Kantha",
-    "janakantha": "🏛️ Janakantha", "naya diganta": "🕌 Naya Diganta",
-    "inqilab": "🖋️ Daily Inqilab", "bonik barta": "💼 Bonik Barta",
-    "bangladesh pratidin": "🇧🇩 Bangladesh Pratidin", "kalbela": "🔔 Kalbela",
-    "epaper.thedailystar.net": "⭐ Daily Star", "epaper.tbsnews.net": "📊 TBS",
-    "epaper.prothomalo.com": "🌅 Prothom Alo", "epaper.samakal.com": "🕒 Samakal",
-    "epaper.ittefaq.com.bd": "🗳️ Ittefaq", "epaper.jugantor.com": "🏹 Jugantor",
-    "epaper.kalerkantho.com": "🗣️ Kaler Kantha", "epaper.kalbela.com": "🔔 Kalbela",
+    "prothom alo": " Prothom Alo", "prothomalo": " Prothom Alo",
+    "daily star": " Daily Star", "thedailystar": " Daily Star",
+    "tbs": " TBS", "financial express": " Financial Express",
+    "observer": " Daily Observer", "dhaka tribune": " Dhaka Tribune",
+    "new age": " New Age", "daily sun": " Daily Sun",
+    "samakal": " Samakal", "ittefaq": " Ittefaq",
+    "jugantor": " Jugantor", "kaler kantho": " Kaler Kantha",
+    "janakantha": " Janakantha", "naya diganta": " Naya Diganta",
+    "inqilab": " Daily Inqilab", "bonik barta": " Bonik Barta",
+    "bangladesh pratidin": " Bangladesh Pratidin", "kalbela": " Kalbela",
+    "epaper.thedailystar.net": " Daily Star", "epaper.tbsnews.net": " TBS",
+    "epaper.prothomalo.com": " Prothom Alo", "epaper.samakal.com": " Samakal",
+    "epaper.ittefaq.com.bd": " Ittefaq", "epaper.jugantor.com": " Jugantor",
+    "epaper.kalerkantho.com": " Kaler Kantha", "epaper.kalbela.com": " Kalbela",
 }
 
 
@@ -1206,7 +1206,7 @@ class EngineBase:
             paper = ctx["paper"]
             logo_full = self.get_logo(paper, small=False)
             if logo_full is None and paper:
-                self.toast(f"⚠ No logo for {paper.upper()}", "warn", 4500)
+                self.toast(f" No logo for {paper.upper()}", "warn", 4500)
             pages = {}            # header flag → composed canvas (cached per save)
             enc = {}
             hh_of = {}
@@ -1385,9 +1385,9 @@ class EngineBase:
             lo = _num(self.extra_settings.get("min_file_size_kb"), 20)
             hi = _num(self.extra_settings.get("max_file_size_kb"), 5000)
             if size_kb < lo:
-                self.toast(f"⚠ File is only {size_kb:.0f} KB (limit {lo} KB) — check the clip", "warn", 6000)
+                self.toast(f" File is only {size_kb:.0f} KB (limit {lo} KB) — check the clip", "warn", 6000)
             elif size_kb > hi:
-                self.toast(f"⚠ File is {size_kb:.0f} KB (limit {hi} KB) — consider lower quality", "warn", 6000)
+                self.toast(f" File is {size_kb:.0f} KB (limit {hi} KB) — consider lower quality", "warn", 6000)
         except Exception:
             pass
 

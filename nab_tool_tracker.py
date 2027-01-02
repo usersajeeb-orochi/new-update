@@ -379,7 +379,7 @@ def gs_write_day(creds_path, sheet_id, date_obj, status, prices_today, received_
             color = _GS_GREEN
             bold  = False
         else:
-            val  = "✗"
+            val  = ""
             color = _GS_RED
             bold  = True
 
@@ -659,17 +659,17 @@ class Tool:
                 errs.append("Google Sheets not configured — check Settings")
             tok, cid = c["tg_token"], c["tg_chat_id"]
             if status == "off_day":
-                tg_send(tok, cid, f"🏖 *Off Day — {day_str}*")
+                tg_send(tok, cid, f" *Off Day — {day_str}*")
             else:
                 if missing:
-                    lines = "\n".join(f"  ❌ {p}" for p in sorted(missing))
-                    msg = (f"📰 *{day_str}*\n✅ {len(received)} received  ❌ {len(missing)} missing\n\n"
-                           f"*Missing:*\n{lines}\n\n💰 Today: *৳{total:.2f}*")
+                    lines = "\n".join(f"   {p}" for p in sorted(missing))
+                    msg = (f" *{day_str}*\n {len(received)} received   {len(missing)} missing\n\n"
+                           f"*Missing:*\n{lines}\n\n Today: *৳{total:.2f}*")
                 else:
-                    msg = f"📰 *{day_str}*\n✅ All *{len(received)}* papers received!\n💰 *৳{total:.2f}*"
+                    msg = f" *{day_str}*\n All *{len(received)}* papers received!\n *৳{total:.2f}*"
                 tg_send(tok, cid, msg)
                 mt, ms, mo, mm = _get_month_stats(d.year, d.month)
-                tg_send(tok, cid, f"📅 *{d.strftime('%B %Y')}:* ৳{mt:.2f} total  ({ms} days)")
+                tg_send(tok, cid, f" *{d.strftime('%B %Y')}:* ৳{mt:.2f} total  ({ms} days)")
             self._emit(stage="synced", date=d.isoformat(), errors=errs)
 
         t = threading.Thread(target=work, daemon=True, name="NAB-TrackerSync")

@@ -8,7 +8,7 @@ Synced: settings/hotkeys/sliders, URL mappings, paper list, categories,
 subscription dates, learned aliases, PDF Maker settings.
 Stays per-PC: clip folder, daily goal/streak, PDF background image path.
 Timing: checks every minute, again at close, and at startup.
-Check it: click the 🔄 button (status + who changed what, when).
+Check it: click the  button (status + who changed what, when).
 If two PCs edit the same group at once, the Drive copy wins and yours is
 saved in Documents\nab_sync_conflicts\.
 

@@ -566,7 +566,7 @@
     updateSizePanel(); const box = $("#layers"); box.innerHTML = ""; const _seen = S._lyIds || (S._lyIds = new Set());
     S.layers.slice().reverse().forEach((l) => {
       const d = document.createElement("div"); d.className = "ly" + (_seen.has(l.id) ? "" : " in") + (l.id === S.active ? " sel" : "") + (l.visible ? "" : " hid"); d.dataset.id = l.id;
-      d.innerHTML = '<img loading="lazy" src="' + url("/lthumb?id=" + l.id + "&w=48&r=" + S.rev) + '"><span class="nm">' + esc(l.name) + " · " + l.w + "×" + l.h + '</span><button class="eye">' + (l.visible ? "👁" : "·") + "</button>";
+      d.innerHTML = '<img loading="lazy" src="' + url("/lthumb?id=" + l.id + "&w=48&r=" + S.rev) + '"><span class="nm">' + esc(l.name) + " · " + l.w + "×" + l.h + '</span><button class="eye">' + (l.visible ? ICONS.svg("eye") : "·") + "</button>";
       d.onclick = (e) => { if (e.target.closest(".eye")) { layerCmdFor(l.id, "visible", { visible: !l.visible }); return; } S.active = l.id; renderLayers(); };
       d.ondblclick = () => { const n = prompt("Layer name", l.name); if (n) layerCmdFor(l.id, "rename", { name: n }); };
       box.appendChild(d);
@@ -671,7 +671,7 @@
       S.armed.forEach((p, i) => { const d = document.createElement("div"); d.className = "cs" + (i ? " more" : " main") + (prev.includes(p) ? "" : " pop"); d.style.setProperty("--cc", colorOf(p)); d.textContent = p.split("/").join(" › "); box.appendChild(d); });
       S._stack = S.armed.slice(); }
     const col = S.armed.length ? colorOf(S.armed[0]) : "var(--dim)"; $("#dockCat").style.setProperty("--cc", col); $("#catBar").style.setProperty("--cc", col);
-    $("#dockHint").textContent = S.armed.length ? "Esc ✕" : "";
+    $("#dockHint").textContent = S.armed.length ? "Esc " : "";
     $("#saveBtn").disabled = !S.layers.length || !S.armed.length;
     FORDER.forEach(k => { const r = C.fieldCheck(k, F[k].value); F[k].classList.toggle("good", r === "ok"); F[k].classList.toggle("bad", !!r && r !== "ok" && S.touched[k]); });
     const m = { page: C.normField("page", F.page.value), cols: F.cols.value.trim() };
@@ -760,7 +760,7 @@
     updateDock(); S.sel = null; renderCats(); stage.focus();
     if (window.DEPTH) { const k = cats[0], q = (x) => x.replace(/"/g, '\\"'); const to = document.querySelector('[data-cat="' + q(k) + '"]') || document.querySelector('[data-cat="' + q(k.split("/")[0]) + '"]'); DEPTH.fly(stage, to); }
     const label = cats.map(p => p.split("/").join(" › ")).join(", ");
-    toast(t("saved_to") + " " + label + " ✓", "ok", 10000, { label: t("undo") + " (Ctrl+Z)", fn: undoSave });
+    toast(t("saved_to") + " " + label + " ", "ok", 10000, { label: t("undo") + " (Ctrl+Z)", fn: undoSave });
     if (S.ps && S.ps.on && S.ps.docs.length > 1) { const cur = S.ps.cur; psApply(await api("ps_close", { i: cur })); S.V = { z: 1, cx: .5, cy: .5 }; onClips(); }   // this canvas is finished: next screenshot
   }
   async function undoSave() { const r = await api("undo_save"); if (r.ok) toast("Save undone", "ok", 1800); else toast(r.error || "Can't undo", "warn", 2000); }
@@ -773,7 +773,7 @@
   function psApply(r) {
     if (!r || r.on === undefined) return;
     S.ps = { on: !!r.on, cur: r.cur, docs: r.docs || [], brand: r.brand !== false };
-    $("#brandBtn").classList.toggle("active", S.ps.brand); $("#brandBtn").textContent = S.ps.brand ? "Logo ✓" : "Logo ✗";
+    $("#brandBtn").classList.toggle("active", S.ps.brand); $("#brandBtn").textContent = S.ps.brand ? "Logo " : "Logo ";
     document.body.classList.toggle("ps", S.ps.on); $("#psBtn").classList.toggle("active", S.ps.on);
     const bar = $("#psTabs"); bar.classList.toggle("hidden", !S.ps.on);
     if (!S.ps.on) { bar.innerHTML = ""; return; }
@@ -791,7 +791,7 @@
     const r = await api("ps_save", { save_as: !!saveAs });
     if (r.cancel) return;
     if (!r.ok) return toast(r.error || "Could not save", "warn", 3200);
-    toast("Saved " + r.name + " · " + r.kb + " KB ✓", "ok", 4200, { label: "Open folder", fn: () => api("reveal", { path: r.path }) });
+    toast("Saved " + r.name + " · " + r.kb + " KB ", "ok", 4200, { label: "Open folder", fn: () => api("reveal", { path: r.path }) });
     psSync();
   }
   async function psClose(i) {
@@ -985,7 +985,7 @@
     $("#qVal").textContent = Math.round(s.quality); $("#outW").value = String(s.out_width || 0); $("#optHD").checked = s.hd_mode; $("#optSnatch").checked = s.auto_snatch; $("#optPolish").checked = s.auto_polish; if ($("#optFit")) $("#optFit").checked = s.smart_fit !== false;
   }
   if (window.matchMedia) { /* narrow screens: panel toggle */
-    const b = document.createElement("button"); b.className = "tb"; b.id = "panelBtn"; b.textContent = "☰"; b.title = "Panels";
+    const b = document.createElement("button"); b.className = "tb"; b.id = "panelBtn"; b.innerHTML = ICONS.svg("menu"); b.title = "Panels";
     b.onclick = () => { $("#rightPanel").classList.toggle("open"); $("#leftPanel").classList.toggle("open"); }; $("#toolbar").insertBefore(b, $("#toolbar").firstChild);
   }
   CATSEARCH.install(() => (S.st && S.st.categories) || {}, () => S.armed, (ps) => arm(ps, true), () => !window.MAIN || MAIN.view === "clip");

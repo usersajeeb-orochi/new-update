@@ -27,8 +27,8 @@ def make_engine(tmp_path, monkeypatch):
     e.doc = nab_core.Document()
     e.base_root = str(tmp_path / "Monitoring")
     e.current_date = datetime.datetime(2027, 1, 2)
-    e.paper = "📰 Daily Star"
-    e.paper_list = ["📰 Daily Star", "📊 TBS"]
+    e.paper = "\U0001f4f0 Daily Star"
+    e.paper_list = ["\U0001f4f0 Daily Star", "\U0001f4ca TBS"]
     e.categories = {"Telecom": ["GP"], "Good": [], "BadCat": []}
     e.logo_dir = str(tmp_path / "Logos")
     e.logo_dir_bundled = str(tmp_path / "no-logos")
@@ -245,7 +245,7 @@ def test_logo_traversal_cannot_write_or_delete_outside(tmp_path, monkeypatch):
     assert victim.read_bytes() == b"precious"
     assert e.logo_path("../victim") == ""
     assert e.paper_add("../../evil")[0] is False
-    assert e.paper_rename("📰 Daily Star", "../../evil")[0] is False
+    assert e.paper_rename("\U0001f4f0 Daily Star", "../../evil")[0] is False
 
 
 def test_logo_save_replaces_symlink_not_its_target(tmp_path, monkeypatch):
@@ -288,9 +288,9 @@ def test_wrong_typed_settings_fall_back_to_defaults(tmp_path, monkeypatch):
 def test_wrong_shaped_sources_and_categories(tmp_path, monkeypatch):
     e = make_engine(tmp_path, monkeypatch)
     with open(e.sources_file, "w") as f:
-        json.dump([{"paper": "x"}, "📰 Daily Star", "", 7, "📰 Daily Star"], f)
+        json.dump([{"paper": "x"}, "\U0001f4f0 Daily Star", "", 7, "\U0001f4f0 Daily Star"], f)
     e.load_sources()
-    assert e.paper_list == ["📰 Daily Star"]
+    assert e.paper_list == ["\U0001f4f0 Daily Star"]
     with open(e.config_file, "w") as f:
         json.dump({"../evil": ["x"], "Telecom": "GP", "Bad": 123, "Good": ["GP", "../x", 5]}, f)
     e.load_categories()                             # list(123) used to raise here

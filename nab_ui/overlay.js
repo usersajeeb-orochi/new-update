@@ -70,7 +70,7 @@
     try {
       const snap = { cats: S.armed.slice(), page: F.page.value, cols: F.cols.value, size: F.size.value };
       const r = await api("save", { cats: S.armed, line: line() });
-      if (r.ok) { S.lastSave = Object.assign(snap, { at: Date.now() }); if (S.st && r.meta) S.st.last_meta = { page: r.meta.page, cols: r.meta.cols, size: r.meta.size }; typed = false; $("#ovS").textContent = "Saved ✓ " + S.armed.map(label).join(", "); F.cols.value = ""; F.cols._t = 0; S.armed = []; renderQ(); paint(); } else $("#ovS").textContent = r.error || "Not saved";
+      if (r.ok) { S.lastSave = Object.assign(snap, { at: Date.now() }); if (S.st && r.meta) S.st.last_meta = { page: r.meta.page, cols: r.meta.cols, size: r.meta.size }; typed = false; $("#ovS").textContent = "Saved  " + S.armed.map(label).join(", "); F.cols.value = ""; F.cols._t = 0; S.armed = []; renderQ(); paint(); } else $("#ovS").textContent = r.error || "Not saved";
     } finally { S.busy = false; }
   }
   ORD.forEach((k, i) => {

@@ -65,7 +65,7 @@
     if (cfg.mascot_badge === false || (n === 0 && !goal)) { badge.style.display = "none"; return; }
     badge.innerHTML = (goal ? `<i style="width:${Math.min(100, n / goal * 100)}%"></i>` : "") + "Today " + n + (goal ? " / " + goal : "") + (streakOf(s) > 1 ? " · " + streakOf(s) + "d" : ""); badge.style.display = "block";
   }
-  const spark = (x, y, n) => { for (let i = 0; i < (n || 6); i++) { const e = document.createElement("span"); e.className = "rkSpark"; e.textContent = "✦"; e.style.left = x + "px"; e.style.top = y + "px"; document.body.appendChild(e); const a = rnd(0, 6.28), d = rnd(24, 56); const an = e.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1.2)`, opacity: 0 }], { duration: 650, easing: "ease-out" }); an.onfinish = () => e.remove(); } };
+  const spark = (x, y, n) => { for (let i = 0; i < (n || 6); i++) { const e = document.createElement("span"); e.className = "rkSpark"; e.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>'; e.style.left = x + "px"; e.style.top = y + "px"; document.body.appendChild(e); const a = rnd(0, 6.28), d = rnd(24, 56); const an = e.animate([{ transform: "translate(0,0) scale(.6)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1.2)`, opacity: 0 }], { duration: 650, easing: "ease-out" }); an.onfinish = () => e.remove(); } };
 
   // ───────── clip carrier ─────────
   async function showCarry() {
@@ -135,7 +135,7 @@
     let m = DAYS[key]; (cfg.mascot_days || "").split(/\n/).forEach(l => { const mm = l.trim().match(/^(\d{1,2})-(\d{1,2})\s+(.+)$/); if (mm && pad(+mm[1]) + "-" + pad(+mm[2]) === key) m = [mm[3], "confetti"]; });
     const h = d.getHours(), nm = (cfg.mascot_name || "").trim(), g = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (nm ? ", " + nm : "") + "!";
     try { localStorage.setItem("riko.sday", today()); } catch (e) { }
-    setTimeout(() => { if (!K.on) return; if (m) { K.say(m[0], "excited", 8000); const kind = m[1]; if (kind === "confetti") K.confetti(); else for (let i = 0; i < 12; i++) setTimeout(() => K.fx(kind === "snow" ? "❄" : kind === "heart" ? "♥" : "✦", kind === "heart" ? "#f27ba3" : kind === "snow" ? "#9cc9ff" : "#f5a623", rnd(-80, 80), rnd(-110, -30), 20), i * 140); } else K.say(g, "happy", 5000); }, 3500);
+    setTimeout(() => { if (!K.on) return; if (m) { K.say(m[0], "excited", 8000); const kind = m[1]; if (kind === "confetti") K.confetti(); else for (let i = 0; i < 12; i++) setTimeout(() => K.fx(kind === "snow" ? "snow" : kind === "heart" ? "heart" : "star", kind === "heart" ? "#f27ba3" : kind === "snow" ? "#9cc9ff" : "#f5a623", rnd(-80, 80), rnd(-110, -30), 20), i * 140); } else K.say(g, "happy", 5000); }, 3500);
   }
 
   // ───────── mini-games ─────────
@@ -165,13 +165,13 @@
   };
 
   // ───────── commands and petting ─────────
-  function snack() { K.energy = 1; K.react("tea", "happy", pick(["Snack! Nom nom nom.", "Bubble tea?! You're the best.", "Fuel acquired."]), 3.6); for (let i = 0; i < 3; i++) K.fx("♥", "#f27ba3", rnd(-40, 40), -80, 20); snd("pop"); }
+  function snack() { K.energy = 1; K.react("tea", "happy", pick(["Snack! Nom nom nom.", "Bubble tea?! You're the best.", "Fuel acquired."]), 3.6); for (let i = 0; i < 3; i++) K.fx("heart", "#f27ba3", rnd(-40, 40), -80, 20); snd("pop"); }
   function hideFor(min) { RK.setEnabled(false); setTimeout(() => RK.apply(), min * 60000); }
   function quietFor(min) { quietMan = now() + min * 60000; K.setQuiet(true); }
   let hoverT = 0, bound = false;
   function bindPet() {
     if (bound) return; const p = K.el(); if (!p) return; bound = true;
-    p.addEventListener("pointerenter", () => { clearTimeout(hoverT); hoverT = setTimeout(() => { if (K.state() === "idle" || K.state() === "walk") { K.react("heart_hug", "embarrassed", pick(["Purr purr…", "Okay, that's nice.", "Head pats accepted."]), 3); for (let i = 0; i < 3; i++) K.fx("♥", "#f27ba3", rnd(-40, 40), -80, 20); lastTouch = now(); } }, 1500); });
+    p.addEventListener("pointerenter", () => { clearTimeout(hoverT); hoverT = setTimeout(() => { if (K.state() === "idle" || K.state() === "walk") { K.react("heart_hug", "embarrassed", pick(["Purr purr…", "Okay, that's nice.", "Head pats accepted."]), 3); for (let i = 0; i < 3; i++) K.fx("heart", "#f27ba3", rnd(-40, 40), -80, 20); lastTouch = now(); } }, 1500); });
     p.addEventListener("pointerleave", () => clearTimeout(hoverT));
   }
   const COMMANDS = [["Sajeeb: show my stats", () => K.say(statsText(), "happy", 7000)], ["Sajeeb: give snack", snack], ["Sajeeb: play Catch me", playCatch], ["Sajeeb: play Clip rain", playRain], ["Sajeeb: quiet for 30 minutes", () => quietFor(30)], ["Sajeeb: hide for 10 minutes", () => hideFor(10)], ["Sajeeb: tell me a tip", () => K.say(pick(TIPS), "wink", 7000)]];

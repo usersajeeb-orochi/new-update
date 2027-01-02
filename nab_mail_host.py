@@ -171,7 +171,7 @@ class MailMixin:
             if cfg["behaviour"].get("telegram") and not test:
                 try:
                     from nab_telegram import _tg_send, PC_NAME
-                    _tg_send(f"📧 <b>Mail sent</b> from {PC_NAME}: {n_ok} group(s) OK, {n_fail} failed ({date_s}).")
+                    _tg_send(f" <b>Mail sent</b> from {PC_NAME}: {n_ok} group(s) OK, {n_fail} failed ({date_s}).")
                 except Exception:
                     pass
         except Exception as e:

@@ -140,7 +140,7 @@ class Brain:
         out, why = ai.chat(msgs, max_tokens=420, temperature=0.5)
         if out is None:
             return {"ok": False, "error": why, "offline": True}
-        out = re.sub(r"[\U0001F300-\U0001FAFF☀-➿]", "", out).strip()
+        out = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", out).strip()
         learned = self.learn(t, out)
         return {"ok": True, "reply": out, "learned": learned}
 
