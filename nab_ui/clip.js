@@ -43,20 +43,32 @@
   const toPrev = (x, y) => { const s = scale(); return [(x - S.tx) / s, (y - S.ty) / s]; };
   const toView = (px, py) => { const s = scale(); return [px * s + S.tx, py * s + S.ty]; };
 
-  // ── Photoshop-style rulers: top + left, origin = page top-left (0,0) ──
+  // ── Photoshop-style rulers: top + left, origin = CLIP top-left (0,0) ──
   // Units are REAL canvas pixels (preview coords / P.k); inch uses the paper's
   // calibrated ppi when set, else 96. Redrawn only on view change / pointer move
   // (rAF-throttled, two thin strips) so there is no per-frame cost while idle.
+  // Origin is the clip block (layout bounds), NOT the composed page corner:
+  // the logo/header band above the clip and the centring offset beside it
+  // read as negative values, so 0..width matches the clip size / inches.
   const rulerTop = $("#rulerTop"), rulerLeft = $("#rulerLeft"), rulerCorner = $("#rulerCorner");
   S.ruler = { on: true, unit: "px", mx: -1, my: -1, raf: 0 };
   try { const r0 = JSON.parse(localStorage.getItem("nab_ruler") || "{}"); if (r0.on === false) S.ruler.on = false; if (r0.unit === "in") S.ruler.unit = "in"; } catch (e) {}
   function rulerSave() { try { localStorage.setItem("nab_ruler", JSON.stringify({ on: S.ruler.on, unit: S.ruler.unit })); } catch (e) {} }
-  function rulerPpi() { const ppi = S.st && S.st.paper_opts && +S.st.paper_opts.ppi; return ppi > 0 ? ppi : 96; }
+  // A bogus calibration (typed inches way off, stale settings) can store a
+  // ppi like 0.0001: at that scale the tick loop below ran ~1M iterations
+  // per pointer move and froze the canvas. Outside a sane range, use 96.
+  function rulerPpi() { const ppi = S.st && S.st.paper_opts && +S.st.paper_opts.ppi; return ppi >= 10 && ppi <= 2400 ? ppi : 96; }
   function rulerStep(pxPerUnit) {  // nice major step with >=48 screen px between labels
     const steps = S.ruler.unit === "in" ? [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50] : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
     for (const st of steps) if (st * pxPerUnit >= 48) return st;
-    return steps[steps.length - 1];
+    // Table exhausted (tiny ppi / extreme zoom-out): keep doubling instead
+    // of returning the last step, which left minor ticks <1 screen px apart
+    // and made the draw loop effectively unbounded.
+    let st = steps[steps.length - 1];
+    while (pxPerUnit > 0 && st * pxPerUnit < 48) st *= 2;
+    return st;
   }
+  function isRulerKey(e) { return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !!e.key && e.key.toLowerCase() === "r"; }
   function drawRuler(cv, horiz) {
     if (!cv) return;
     const len = horiz ? S.sw - 22 : S.sh - 22, thick = 22, d = dpr();
@@ -73,11 +85,16 @@
     g.fillStyle = cs.getPropertyValue("--surf") || "#131521"; g.fillRect(0, 0, w, h);
     if (!S.P) return;
     const unitPx = S.ruler.unit === "in" ? rulerPpi() : 1;          // real px per unit
-    const pxPerUnit = scale() / S.P.k * unitPx;                      // screen px per unit
-    const origin = (horiz ? S.tx : S.ty) - 22;                       // screen pos of 0, in ruler coords
+    const sc = scale(), pxPerUnit = sc / S.P.k * unitPx;             // screen px per unit
+    if (!(pxPerUnit > 0) || !isFinite(pxPerUnit)) return;            // hang guard: never loop on a bogus scale
+    const L = S.P.layout || [];
+    const ox = L.length ? Math.min(...L.map(i => i.x)) : 0;          // clip block top-left, preview coords
+    const oy = L.length ? Math.min(...L.map(i => i.y)) : (S.P.header_h || 0);
+    const origin = (horiz ? S.tx + ox * sc : S.ty + oy * sc) - 22;   // screen pos of clip 0, in ruler coords
     const step = rulerStep(pxPerUnit), minor = step / 5;
     const first = Math.floor((0 - origin) / pxPerUnit / minor) * minor;
     const last = (len - origin) / pxPerUnit;
+    if ((last - first) / minor > 4000) return;                       // belt-and-braces tick cap
     g.strokeStyle = cs.getPropertyValue("--dim") || "#8f93ac"; g.fillStyle = g.strokeStyle;
     g.font = "9px system-ui"; g.lineWidth = 1; g.beginPath();
     for (let v = first; v <= last; v += minor) {
@@ -117,9 +134,15 @@
     document.querySelectorAll(".ruler-menu").forEach(m => m.remove());
     const m = document.createElement("div"); m.className = "ruler-menu";
     m.innerHTML = '<button data-u="px">Pixels (px)</button><button data-u="in">Inches (in)</button>';
-    m.style.left = x + "px"; m.style.top = y + "px"; document.body.appendChild(m);
-    m.querySelectorAll("button").forEach(b => { if (b.dataset.u === S.ruler.unit) b.classList.add("on"); b.onclick = () => { setRulerUnit(b.dataset.u); m.remove(); }; });
-    setTimeout(() => document.addEventListener("pointerdown", function h(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener("pointerdown", h); } }), 0);
+    document.body.appendChild(m);
+    // Right-clicking the far end of the top ruler / bottom of the left one
+    // put the menu partly off-screen; clamp it inside the viewport.
+    m.style.left = Math.max(8, Math.min(x, window.innerWidth - m.offsetWidth - 8)) + "px";
+    m.style.top = Math.max(8, Math.min(y, window.innerHeight - m.offsetHeight - 8)) + "px";
+    const close = () => { m.remove(); document.removeEventListener("pointerdown", h); };
+    function h(e) { if (!m.contains(e.target)) close(); }
+    m.querySelectorAll("button").forEach(b => { if (b.dataset.u === S.ruler.unit) b.classList.add("on"); b.onclick = () => { setRulerUnit(b.dataset.u); close(); }; });
+    setTimeout(() => { if (document.body.contains(m)) document.addEventListener("pointerdown", h); }, 0);
   }
   function itemFor(id) { return S.P && S.P.layout.find(i => i.id === id); }
   function hitLayer(x, y) {
@@ -296,8 +319,13 @@
   }
   // ───────────────────────── tools / pointer ─────────────────────────
   function setTool(t) {
-    S.tool = t; $$("#toolbar .tb[data-tool]").forEach(b => b.classList.toggle("active", b.dataset.tool === t));
-    stage.className = "stage t-" + t + (S.space ? " pan" : ""); drawOv(); commitText();
+    const prev = S.tool; S.tool = t; $$("#toolbar .tb[data-tool]").forEach(b => b.classList.toggle("active", b.dataset.tool === t));
+    // Swap ONLY the tool class. stage.className = ... wiped "no-rulers", so
+    // switching tool with rulers off resurrected the stale ruler strips
+    // (visible but frozen, Ctrl+R then appeared to do nothing) and "drop-on".
+    if (prev && prev !== t) stage.classList.remove("t-" + prev);
+    stage.classList.add("stage", "t-" + t); stage.classList.toggle("pan", !!S.space);
+    drawOv(); commitText();
   }
   function evPos(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function inSel(x, y) {
@@ -342,7 +370,10 @@
     asRaf = requestAnimationFrame(tickAS);
   }
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".suggest,.card-float,.textbox,#rulerCorner,.ruler,.ruler-menu")) return;
+    // .ruler strips are NOT excluded: they were a 22px dead zone along the
+    // top/left where a selection or pan could not start (page content sits
+    // under them when zoomed). Only the corner has its own click action.
+    if (e.target.closest(".suggest,.card-float,.textbox,#rulerCorner,.ruler-menu")) return;
     stage.focus(); const [x, y] = evPos(e);
     if (e.button === 1 || S.space) { S.drag = { kind: "pan", x, y, cx: S.V.cx, cy: S.V.cy }; stage.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (e.button !== 0 || !S.P) return;
@@ -444,7 +475,7 @@
     const s0 = scale(), px = (x - S.tx) / s0, py = (y - S.ty) / s0; S.V.z = nz; const s1 = scale();
     S.V.cx = (px - (x - S.sw / 2) / s1) / S.P.w; S.V.cy = (py - (y - S.sh / 2) / s1) / S.P.h; applyView(); hiresSoon();
   }, { passive: false });
-  stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner,.ruler")) return; S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
+  stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner")) return; S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
   window.addEventListener("resize", debounce(() => { measure(); applyView(); hiresSoon(); }, 100));
 
   // ───────────────────────── edits ─────────────────────────
@@ -488,7 +519,8 @@
     const [lx, ly] = toLayer(c.it, c.x, c.y);
     await doEdit("stamp", { layer: c.it.id, x: lx, y: ly, png: cv.toDataURL("image/png") });
   }
-  $("#textInput").addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") commitText(); if (e.key === "Escape") { $("#textBox").classList.add("hidden"); tctx = null; stage.focus(); } });
+  // Ctrl+R bubbles to the document handler (ruler toggle, no reload); the rest stays local
+  $("#textInput").addEventListener("keydown", (e) => { if (isRulerKey(e)) return; e.stopPropagation(); if (e.key === "Enter") commitText(); if (e.key === "Escape") { $("#textBox").classList.add("hidden"); tctx = null; stage.focus(); } });
 
   // ───────────────────────── layers panel ─────────────────────────
   function renderLayers() {
@@ -512,7 +544,7 @@
   $("#lyW").oninput = () => { const l = S.layers.find(x => x.id === S.active); if (l && lockOn() && +$("#lyW").value) $("#lyH").value = Math.round(+$("#lyW").value * l.h / l.w); };
   $("#lyH").oninput = () => { const l = S.layers.find(x => x.id === S.active); if (l && lockOn() && +$("#lyH").value) $("#lyW").value = Math.round(+$("#lyH").value * l.w / l.h); };
   async function applySize() { const l = S.layers.find(x => x.id === S.active); if (!l) return; const r = await api("layer", { cmd: "resize", layer: l.id, w: +$("#lyW").value, h: +$("#lyH").value }); if (r.ok) onClips(); else toast(r.error || "Can't resize", "warn", 1600); }
-  $("#lyApply").onclick = applySize; ["#lyW", "#lyH"].forEach(i => $(i).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applySize(); } e.stopPropagation(); }));
+  $("#lyApply").onclick = applySize; ["#lyW", "#lyH"].forEach(i => $(i).addEventListener("keydown", (e) => { if (isRulerKey(e)) return; if (e.key === "Enter") { e.preventDefault(); applySize(); } e.stopPropagation(); }));
   $$("[data-sc]").forEach(b => b.onclick = () => { const l = S.layers.find(x => x.id === S.active); if (l) layerCmdFor(l.id, "scale", { factor: +b.dataset.sc }); });
   $("#restackBtn").onclick = () => layerCmd("restack"); $("#matchBtn").onclick = () => layerCmd("match_width");
   $("#outW").onchange = async () => { await api("set_options", { out_width: +$("#outW").value }); if (S.st) S.st.settings.out_width = +$("#outW").value; $("#estOut").textContent = ""; };
@@ -673,7 +705,7 @@
     modal("<h3>Calibrate inches</h3><p class='sub'>The selected part is <b>" + px + " px</b> wide. How wide is it on paper? (Keep the ePaper zoom the same each day.)</p><div class='field'><label>Width in inches</label><input id='calIn' type='number' step='0.01' min='0.1' placeholder='e.g. 1.8'></div><div class='modal-actions'><button class='btn' id='calNo'>Cancel</button><button class='btn pri' id='calOk'>Save for this paper</button></div>", (c, close) => {
       setTimeout(() => $("#calIn").focus(), 0); $("#calNo").onclick = close;
       const go = async () => { const v = +$("#calIn").value; if (!(v > 0)) return; const r = await api("calibrate", { px, inches: v }); close(); toast(r.ok ? "Saved: " + r.ppi + " px per inch" : (r.error || "Failed"), r.ok ? "ok" : "warn", 2500); inchSoon(); };
-      $("#calOk").onclick = go; $("#calIn").onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") go(); };
+      $("#calOk").onclick = go; $("#calIn").onkeydown = (e) => { if (isRulerKey(e)) return; e.stopPropagation(); if (e.key === "Enter") go(); };
     });
   });
 
@@ -752,10 +784,12 @@
   const _onClips = onClips; onClips = async function () { await _onClips(); if (S.ps.on) psSync(); };
   function typing(e) { const t2 = e.target; return t2 && (t2.tagName === "INPUT" || t2.tagName === "TEXTAREA" || t2.isContentEditable); }
   document.addEventListener("keydown", async (e) => {
-    if (!S.st || document.body.classList.contains("locked")) return;
-    if (C.$("#cmdk") && !C.$("#cmdk").classList.contains("hidden")) return;
-    if (!C.$("#modal").classList.contains("hidden")) return;
-    if (window.MAIN && MAIN.view !== "clip") return;
+    // Ctrl+R is the ruler toggle here, never a page reload — swallow it even
+    // where the toggle itself must not run (locked / modal / other view).
+    if (!S.st || document.body.classList.contains("locked")) { if (isRulerKey(e)) e.preventDefault(); return; }
+    if (C.$("#cmdk") && !C.$("#cmdk").classList.contains("hidden")) { if (isRulerKey(e)) e.preventDefault(); return; }
+    if (!C.$("#modal").classList.contains("hidden")) { if (isRulerKey(e)) e.preventDefault(); return; }
+    if (window.MAIN && MAIN.view !== "clip") { if (isRulerKey(e)) e.preventDefault(); return; }
     const ctrl = e.ctrlKey || e.metaKey, tp = typing(e), k = e.key;
     if (e.key === " " && !tp) { S.space = true; stage.classList.add("pan"); e.preventDefault(); }
     // quick-save keys (Ctrl+digit works even while typing; bare digits only when not typing)
@@ -771,6 +805,10 @@
     if (S.ps.on && ctrl && !e.shiftKey && !e.altKey && k.toLowerCase() === "n" && !tp) { e.preventDefault(); $("#psAdd") && $("#psAdd").click(); return; }
     const q = C.qsKey(e);
     if (q && S.st.quick_saves[q] && (!tp || q.startsWith("Ctrl+")) && !e.shiftKey) { e.preventDefault(); flashChip(q); arm([S.st.quick_saves[q]], true); return; }
+    // Before the typing return: Ctrl+R while a Page/Position/Size (or any
+    // text) field has focus used to fall through to the browser and RELOAD
+    // the app. A user-assigned Ctrl+R quick-save above still wins.
+    if (isRulerKey(e)) { e.preventDefault(); return toggleRulers(); }
     if (tp) { if (ctrl && k.toLowerCase() === "s") { e.preventDefault(); doSave(); } return; }
     const HK = S.st.hotkeys, M = (n) => C.matchTk(C.parseTk(HK[n]), e);
     if (ctrl && e.shiftKey && k.toLowerCase() === "i") { e.preventDefault(); return invertSel(); }
@@ -786,7 +824,6 @@
     if (ctrl && k.toLowerCase() === "x") { e.preventDefault(); if (needSel()) doEdit("cut", { layer: S.sel.layer, shape: S.sel.shape }); return; }
     if (ctrl && k.toLowerCase() === "d") { e.preventDefault(); return deselect(); }
     if (ctrl && k.toLowerCase() === "a") { e.preventDefault(); return selectAll(); }
-    if (ctrl && !e.shiftKey && !e.altKey && k.toLowerCase() === "r") { e.preventDefault(); return toggleRulers(); }
     if (ctrl && k === "0") { e.preventDefault(); S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); return; }
     if (ctrl && k === "1") { e.preventDefault(); if (S.P) { S.V.z = 1 / (fitScale() * S.P.k * dpr()) * dpr(); applyView(); hiresSoon(); } return; }
     if (ctrl && (k === "+" || k === "=")) { e.preventDefault(); S.V.z = Math.min(12, S.V.z * 1.25); applyView(); hiresSoon(); return; }

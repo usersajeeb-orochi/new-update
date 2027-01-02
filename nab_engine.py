@@ -101,13 +101,20 @@ def resource_path(rel):
     return os.path.join(base, rel)
 
 
-def _read_json(path, default=None):
-    """Reads a settings file. If it is damaged the last good copy (.bak) is used, and the damaged file is kept as .bad - never silently replaced by defaults."""
+def _read_json(path, default=None, expect=None):
+    """Reads a settings file. If it is damaged the last good copy (.bak) is used, and the damaged file is kept as .bad - never silently replaced by defaults.
+
+    `expect` (dict/list) matters as much as parseability: a file that is valid
+    JSON but the wrong shape (e.g. a list where settings should be an object,
+    written by a bad sync) used to sail through here and then brick startup
+    with AttributeError/TypeError in the loaders. Wrong shape == damaged."""
     for p, tag in ((path, ""), (path + ".bak", " (backup)")):
         try:
             if os.path.exists(p):
                 with open(p, "r", encoding="utf-8") as f:
                     d = json.load(f)
+                if expect is not None and not isinstance(d, expect):
+                    raise ValueError(f"expected {expect.__name__}, got {type(d).__name__}")
                 if tag:
                     logging.warning(f"read {path}: using the backup copy")
                 return d
@@ -123,10 +130,16 @@ def _read_json(path, default=None):
 
 
 def _backup_file(path):
-    """Before a settings file is rewritten: keep the previous version as .bak, plus one dated copy per day (last 7 days)."""
+    """Before a settings file is rewritten: keep the previous version as .bak, plus one dated copy per day (last 7 days).
+
+    Only a *parseable* previous version is backed up: copying a corrupt main
+    file over the last good .bak (the old behaviour) destroyed the very copy
+    _read_json would have recovered from."""
     try:
         if not os.path.exists(path) or os.path.getsize(path) < 3:
             return
+        with open(path, "r", encoding="utf-8") as f:
+            json.load(f)                                   # raises if damaged -> keep the old .bak
         import shutil
         shutil.copy2(path, path + ".bak")
         day = time.strftime("%Y%m%d")
@@ -134,8 +147,11 @@ def _backup_file(path):
         if not os.path.exists(dated):
             shutil.copy2(path, dated)
             base = os.path.basename(path) + "."
-            folder = os.path.dirname(path)
-            old = sorted(f for f in os.listdir(folder) if f.startswith(base) and f.endswith(".bak") and f != os.path.basename(path) + ".bak")
+            folder = os.path.dirname(path) or "."
+            old = sorted(f for f in os.listdir(folder)
+                         if f.startswith(base) and f.endswith(".bak")
+                         and f != os.path.basename(path) + ".bak"
+                         and re.fullmatch(re.escape(base) + r"\d{8}\.bak", f))
             for f in old[:-7]:
                 try:
                     os.remove(os.path.join(folder, f))
@@ -145,16 +161,200 @@ def _backup_file(path):
         logging.error(f"backup {path}: {e}")
 
 
-def _write_json(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    _backup_file(path)
-    os.replace(tmp, path)
+def _fsync_dir(folder):
+    """Best-effort directory fsync so a rename survives a power cut (no-op where unsupported, e.g. Windows)."""
+    try:
+        fd = os.open(folder or ".", os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except Exception:
+        pass
+
+
+def _write_json(path, data, backup=True):
+    """Atomic settings write: unique temp file in the same folder (a fixed
+    '<path>.tmp' let two writers in this process — save_settings vs the sync
+    thread — interleave into one torn file), fsync, then os.replace. The old
+    file stays intact until the new one is complete on disk."""
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)
+    tmp = os.path.join(folder, ".%s.%d.%d.tmp" % (os.path.basename(path), os.getpid(), threading.get_ident()))
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        if backup:
+            _backup_file(path)
+        os.replace(tmp, path)
+        _fsync_dir(folder)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+        raise
 
 
 def _safe_name(s):
     return re.sub(r'[\\/:*?"<>|]+', "", str(s)).strip()
+
+
+# ── path-component validation (category / logo traversal) ────────────────────
+# A category ("Telecom/GP") becomes folders under base_root and a paper name
+# becomes "<paper>.png" in the Logos folder. Both arrive from the web UI, the
+# phone tool, settings sync and hand-edited JSON, so neither may contain a
+# separator, a drive/absolute prefix, "..", or a Windows-reserved name —
+# otherwise "../../x" writes (or, for logos, deletes) outside those folders.
+_WIN_RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
+
+
+def _valid_component(s):
+    """True if `s` is safe as ONE folder/file name component on Windows and POSIX."""
+    if not isinstance(s, str):
+        return False
+    s = s.strip()
+    if not s or s in (".", "..") or len(s) > 120:
+        return False
+    if any(c in s for c in '\\/:*?"<>|\x00') or any(ord(c) < 32 for c in s):
+        return False
+    if s.endswith((".", " ")):                            # Windows silently strips these -> name confusion
+        return False
+    if s.split(".")[0].strip().lower() in _WIN_RESERVED:
+        return False
+    return True
+
+
+def _category_parts(cat):
+    """'Telecom/GP' -> ['Telecom', 'GP'], or None if any part could escape base_root."""
+    if not isinstance(cat, str):
+        return None
+    parts = [p.strip() for p in cat.replace("\\", "/").split("/")]
+    if not parts or len(parts) > 4 or not all(_valid_component(p) for p in parts):
+        return None
+    return parts
+
+
+def _clean_categories(data):
+    """Sanitise a categories mapping from disk/UI/sync: {root: [sub, ...]} with
+    only safe components, de-duplicated. Anything else is dropped, never raised."""
+    out = {}
+    if not isinstance(data, dict):
+        return out
+    for root, subs in data.items():
+        if not _valid_component(root):
+            continue
+        root = root.strip()
+        if isinstance(subs, str):
+            subs = [subs]
+        clean = []
+        if isinstance(subs, (list, tuple)):
+            for s in subs:
+                if _valid_component(s) and s.strip() not in clean:
+                    clean.append(s.strip())
+        out[root] = clean
+    return out
+
+
+def _num(value, default, lo=None, hi=None):
+    """Finite float from a settings value, else `default` (bools/strings/lists are not numbers here)."""
+    import math
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    v = float(value)
+    if not math.isfinite(v):
+        return default
+    if lo is not None:
+        v = max(lo, v)
+    if hi is not None:
+        v = min(hi, v)
+    return v
+
+
+def _str_map(value):
+    """{str: str} from a settings value, else {}."""
+    if not isinstance(value, dict):
+        return {}
+    return {str(k): v for k, v in value.items() if isinstance(v, str)}
+
+
+def _publish_temp_no_overwrite(tmp, dest):
+    """Make the fully-written temp file appear at `dest` atomically, without
+    ever overwriting an existing file. Returns False if `dest` already exists
+    (caller picks the next name), True once published. The temp file is left
+    for the caller to unlink.
+
+    os.link is the atomic no-overwrite primitive (fails with FileExistsError
+    instead of clobbering). Filesystems without hard links (FAT/exFAT cards)
+    fall back to O_CREAT|O_EXCL + copy, which still cannot overwrite, though
+    the destination is visible while it fills."""
+    try:
+        os.link(tmp, dest)
+        return True
+    except FileExistsError:
+        return False
+    except OSError:
+        pass                                    # no hard links here -> exclusive-create fallback below
+    try:
+        fd = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+    except FileExistsError:
+        return False
+    try:
+        with os.fdopen(fd, "wb") as out, open(tmp, "rb") as src:
+            while True:
+                chunk = src.read(1024 * 256)
+                if not chunk:
+                    break
+                out.write(chunk)
+            out.flush()
+            os.fsync(out.fileno())
+    except BaseException:
+        try:
+            os.remove(dest)                     # only ever the file we just created exclusively
+        except Exception:
+            pass
+        raise
+    return True
+
+
+def _write_bytes_no_overwrite(folder, make_name, data):
+    """Write `data` into `folder` under make_name(1), make_name(2), … — the
+    first name that does not exist yet. Atomic (temp file + publish) and
+    race-free: two savers can never pick the same name or truncate each
+    other's file, and there is no _99 ceiling after which saving overwrites.
+    Returns (path, filename, was_duplicate_name)."""
+    os.makedirs(folder, exist_ok=True)
+    tmp = None
+    for _ in range(100):
+        cand = os.path.join(folder, ".nab-save-%d-%d-%s.tmp" % (os.getpid(), threading.get_ident(), os.urandom(6).hex()))
+        try:
+            fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+            tmp = cand
+            break
+        except FileExistsError:
+            continue
+    if tmp is None:
+        raise OSError("could not create a temporary file in " + folder)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        n = 1
+        while True:
+            fname = make_name(n)
+            dest = os.path.join(folder, fname)
+            if _publish_temp_no_overwrite(tmp, dest):
+                _fsync_dir(folder)
+                return dest, fname, n > 1
+            n += 1
+    finally:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -293,7 +493,7 @@ class EngineBase:
         self._reg_lock = threading.Lock()
         self._reg = None
         self._uploaded = set()
-        self.ui_state = _read_json(UI_STATE_FILE, {}) or {}
+        self.ui_state = _read_json(UI_STATE_FILE, {}, expect=dict) or {}
 
         # ---- shims for code borrowed from the old Tk class ----
         self.status_label = _StatusShim(self)
@@ -340,30 +540,46 @@ class EngineBase:
 
     # ───────────────────────────── settings I/O ─────────────────────────────
     def load_settings(self):
-        user_urls = (_read_json(self.mappings_file, {}) or {}).get("url_mappings", {})
+        # Every field is coerced defensively: one wrong-typed value in the JSON
+        # (hand edit, bad sync from another PC, older version) must fall back
+        # to its default, not raise here and brick startup.
+        mappings = _read_json(self.mappings_file, {}, expect=dict) or {}
         self.url_mappings = dict(DEFAULT_URLS)
-        self.url_mappings.update(user_urls)
-        data = _read_json(self.settings_file)
+        self.url_mappings.update(_str_map(mappings.get("url_mappings")))
+        data = _read_json(self.settings_file, expect=dict)
         self.universal_hotkeys = dict(DEFAULT_HOTKEYS)
         if not isinstance(data, dict):
             return
-        self.logo_scale = float(data.get("logo_scale", 0.8))
-        self.text_scale = float(data.get("text_scale", 1.0))
-        self.quality = float(data.get("quality", 40))
-        self.hd_mode = bool(data.get("hd_mode", False))
-        self.auto_snatch = bool(data.get("auto_snatch", False))
-        self.auto_polish = bool(data.get("auto_polish", False))
-        self.quick_saves = data.get("quick_saves") or dict(DEFAULT_QUICK_SAVES)
-        hk = data.get("hotkeys")
-        if isinstance(hk, dict):
-            self.universal_hotkeys.update(hk)
-        self.extra_settings.update(data.get("extra_settings", {}) or {})
-        self.daily_goal = data.get("daily_goal", 0) or 0
-        self.last_active_date = data.get("last_active_date", "")
-        self.current_streak = data.get("current_streak", 0)
-        self.group_chat_id = data.get("group_chat_id", "")
+        self.logo_scale = _num(data.get("logo_scale"), 0.8, 0.05, 3.0)
+        self.text_scale = _num(data.get("text_scale"), 1.0, 0.2, 4.0)
+        self.quality = _num(data.get("quality"), 40, 1, 100)
+        self.hd_mode = data.get("hd_mode") in (True, 1)
+        self.auto_snatch = data.get("auto_snatch") in (True, 1)
+        self.auto_polish = data.get("auto_polish") in (True, 1)
+        qs = {k: v for k, v in _str_map(data.get("quick_saves")).items() if _category_parts(v)}
+        self.quick_saves = qs or dict(DEFAULT_QUICK_SAVES)
+        self.universal_hotkeys.update(_str_map(data.get("hotkeys")))
+        extra = data.get("extra_settings")
+        if isinstance(extra, dict):
+            for k, v in extra.items():
+                cur = self.extra_settings.get(k)
+                if isinstance(cur, bool):
+                    if isinstance(v, bool):
+                        self.extra_settings[k] = v
+                elif isinstance(cur, (int, float)):
+                    self.extra_settings[k] = _num(v, cur)
+                elif isinstance(cur, str):
+                    if isinstance(v, str):
+                        self.extra_settings[k] = v
+                elif v is None or isinstance(v, (str, int, float, bool, list, dict)):
+                    self.extra_settings[k] = v          # unknown key: keep for forward compatibility
+        self.daily_goal = int(_num(data.get("daily_goal"), 0, 0))
+        self.last_active_date = data.get("last_active_date") if isinstance(data.get("last_active_date"), str) else ""
+        self.current_streak = int(_num(data.get("current_streak"), 0, 0))
+        gid = data.get("group_chat_id", "")
+        self.group_chat_id = gid if isinstance(gid, str) else (str(gid) if isinstance(gid, int) else "")
         root = data.get("base_root", "")
-        if root and os.path.exists(root):
+        if isinstance(root, str) and root and os.path.isdir(root):
             self.base_root = root
 
     def save_settings(self):
@@ -384,10 +600,19 @@ class EngineBase:
         except Exception as e:
             logging.error(f"save mappings: {e}")
 
+    @staticmethod
+    def _clean_papers(data):
+        out = []
+        if isinstance(data, list):
+            for p in data:
+                if isinstance(p, str) and p.strip() and p.strip() not in out:
+                    out.append(p.strip())
+        return out
+
     def load_sources(self):
-        data = _read_json(self.sources_file)
-        if isinstance(data, list) and data:
-            self.paper_list = list(data)
+        papers = self._clean_papers(_read_json(self.sources_file, expect=list))
+        if papers:
+            self.paper_list = papers
         elif getattr(self, "paper_list", None):
             pass                                            # unreadable file: keep what is already loaded, never fall back to the default list
         else:
@@ -397,31 +622,42 @@ class EngineBase:
 
     def save_sources(self, new_list=None):
         if new_list is not None:
-            if not new_list:
-                logging.error("save_sources: refused to save an empty paper list")
-                return
-            self.paper_list = list(new_list)
+            papers = self._clean_papers(new_list)
+            if not papers:
+                logging.error("save_sources: refused to save an empty/invalid paper list")
+                return False
+            self.paper_list = papers
             if self.paper not in self.paper_list:
                 self.paper = self.paper_list[0] if self.paper_list else ""
         try:
             _write_json(self.sources_file, self.paper_list)
+            return True
         except Exception as e:
             logging.error(f"save_sources: {e}")
+            return False
 
     def load_categories(self):
-        data = _read_json(self.config_file)
-        if isinstance(data, dict) and data:
-            self.categories = {str(k): list(v) for k, v in data.items()}
-        else:
-            self.categories = {k: list(v) for k, v in DEFAULT_CATS.items()}
+        cats = _clean_categories(_read_json(self.config_file, expect=dict))
+        # No usable categories on disk (missing/corrupt/all-invalid) -> defaults,
+        # so the app always starts with somewhere to save to.
+        self.categories = cats or {k: list(v) for k, v in DEFAULT_CATS.items()}
 
     def save_categories(self, cats=None):
         if cats is not None:
-            self.categories = {str(k): [str(s) for s in v] for k, v in cats.items()}
+            if not isinstance(cats, dict):
+                raise ValueError("categories must be an object of {root: [sub, ...]}")
+            clean = _clean_categories(cats)
+            if cats and not clean:
+                # Refuse rather than persist a tree that is entirely path
+                # traversal / garbage and wipe the working one.
+                raise ValueError("no valid category names (names cannot contain / \\ : * ? \" < > | or be '..')")
+            self.categories = clean
         try:
             _write_json(self.config_file, self.categories)
+            return True
         except Exception as e:
             logging.error(f"save_categories: {e}")
+            return False
 
     def category_paths(self):
         out = []
@@ -432,9 +668,13 @@ class EngineBase:
 
     # ── per-PC UI state (window size, overlay place, language …) ───────────
     def ui_get(self, key, default=None):
+        if not isinstance(getattr(self, "ui_state", None), dict):
+            self.ui_state = {}
         return self.ui_state.get(key, default)
 
     def ui_set(self, **kw):
+        if not isinstance(getattr(self, "ui_state", None), dict):
+            self.ui_state = {}
         self.ui_state.update(kw)
         if any(k.startswith("mascot") for k in kw):
             try: self.hub.emit("settings_changed")
@@ -466,9 +706,13 @@ class EngineBase:
             return True
 
     def paper_add(self, name):
-        name = (name or "").strip()
+        name = name.strip() if isinstance(name, str) else ""
         if not name:
             return False, "Type the paper name."
+        if not _valid_component(strip_emoji_prefix(name)):
+            # The clean name becomes a logo filename and part of every saved
+            # clip filename; separators/'..' would escape those folders.
+            return False, "Paper name cannot contain / \\ : * ? \" < > | or be '..'."
         with self.lock:
             if any(strip_emoji_prefix(p).lower() == strip_emoji_prefix(name).lower() for p in self.paper_list):
                 return False, "That paper is already in the list."
@@ -477,25 +721,39 @@ class EngineBase:
         return True, ""
 
     def paper_rename(self, old, new):
-        new = (new or "").strip()
+        new = new.strip() if isinstance(new, str) else ""
         with self.lock:
             if old not in self.paper_list or not new:
                 return False, "Paper not found."
+            if not _valid_component(strip_emoji_prefix(new)):
+                return False, "Paper name cannot contain / \\ : * ? \" < > | or be '..'."
             if new != old and any(p != old and strip_emoji_prefix(p).lower() == strip_emoji_prefix(new).lower() for p in self.paper_list):
                 return False, "Another paper already has that name."
             self.paper_list[self.paper_list.index(old)] = new
             if self.paper == old:
                 self.paper = new
             oc, nc = strip_emoji_prefix(old), strip_emoji_prefix(new)
-            if oc != nc:                                         # the logo file follows the new name
+            if oc != nc and _valid_component(nc):                # the logo file follows the new name
                 lp = self.logo_path(oc)
                 if lp and not self.logo_path(nc):
+                    tmp = None
                     try:
                         import shutil
-                        shutil.copy2(lp, os.path.join(self.logo_dirs()[0], nc + os.path.splitext(lp)[1]))
+                        d = self.logo_dirs()[0]
+                        os.makedirs(d, exist_ok=True)
+                        dest = os.path.join(d, nc + os.path.splitext(lp)[1])
+                        tmp = dest + ".%d.tmp" % os.getpid()
+                        shutil.copy2(lp, tmp)
+                        _publish_temp_no_overwrite(tmp, dest)    # never clobber a logo that appeared meanwhile
                         self.reload_logos()
                     except Exception as e:
                         logging.error(f"logo rename: {e}")
+                    finally:
+                        if tmp:
+                            try:
+                                os.remove(tmp)
+                            except Exception:
+                                pass
             self.save_sources()
         return True, ""
 
@@ -521,9 +779,9 @@ class EngineBase:
         return out
 
     def logo_path(self, paper_clean):
-        want = (paper_clean or "").strip()
-        if not want:
-            return ""
+        want = paper_clean.strip() if isinstance(paper_clean, str) else ""
+        if not _valid_component(want):
+            return ""                                   # traversal / reserved name: no logo, never a path outside Logos/
         low = want.lower()
         for d in self.logo_dirs():
             for ext in (".png", ".jpg", ".jpeg", ".webp"):
@@ -540,7 +798,13 @@ class EngineBase:
         return ""
 
     def logo_save(self, paper_clean, png_bytes):
-        """Store a logo for a paper (user folder, always writable) and refresh caches."""
+        """Store a logo for a paper (user folder, always writable) and refresh caches.
+        Written to a temp file and os.replace()d, so a crash mid-save cannot
+        leave a torn PNG and a planted symlink at the destination is replaced
+        itself instead of being followed to its target."""
+        name = paper_clean.strip() if isinstance(paper_clean, str) else ""
+        if not _valid_component(name):
+            raise ValueError("invalid paper name for a logo")
         import io as _io
         im = Image.open(_io.BytesIO(png_bytes))
         im.load()
@@ -548,15 +812,31 @@ class EngineBase:
             im = im.convert("RGBA")
         d = self.logo_dirs()[0]
         os.makedirs(d, exist_ok=True)
-        im.save(os.path.join(d, f"{paper_clean}.png"), "PNG")
+        dest = os.path.join(d, f"{name}.png")
+        tmp = os.path.join(d, ".%s.%d.tmp.png" % (name, os.getpid()))
+        try:
+            im.save(tmp, "PNG")
+            with open(tmp, "r+b") as fh:
+                os.fsync(fh.fileno())
+            os.replace(tmp, dest)
+            _fsync_dir(d)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except Exception:
+                pass
+            raise
         self.reload_logos()
         return True
 
     def logo_delete(self, paper_clean):
+        name = paper_clean.strip() if isinstance(paper_clean, str) else ""
+        if not _valid_component(name):
+            return False                                # never delete outside the Logos folder
         d = self.logo_dirs()[0]
-        p = os.path.join(d, f"{paper_clean}.png")
-        if os.path.exists(p):
-            os.remove(p)
+        p = os.path.join(d, f"{name}.png")
+        if os.path.lexists(p):
+            os.remove(p)                                # a symlink here removes the link, not its target
         self.reload_logos()
         return True
 
@@ -636,7 +916,8 @@ class EngineBase:
         if getattr(self, "_reg", None) is None:
             try:
                 with open(self._reg_file(), "r", encoding="utf-8") as fh:
-                    self._reg = json.load(fh)
+                    data = json.load(fh)
+                self._reg = data if isinstance(data, dict) else {}
             except Exception:
                 self._reg = {}
         return self._reg
@@ -650,11 +931,7 @@ class EngineBase:
                 for k in list(reg)[:len(reg) - 3000]:
                     reg.pop(k, None)
             try:
-                os.makedirs(os.path.dirname(self._reg_file()), exist_ok=True)
-                tmp = self._reg_file() + ".tmp"
-                with open(tmp, "w", encoding="utf-8") as fh:
-                    json.dump(reg, fh)
-                os.replace(tmp, self._reg_file())
+                _write_json(self._reg_file(), reg, backup=False)
             except Exception as e:
                 logging.debug(f"registry: {e}")
 
@@ -803,22 +1080,43 @@ class EngineBase:
         return 95 if self.hd_mode else int(self.quality)
 
     def _dest_folder(self, parts):
+        """base/YYYY/Month/dd-mm-YYYY/<category…> — with a hard guarantee the
+        result stays inside base_root. Category parts are validated as single
+        components, and the resolved path is checked too, so a symlinked
+        folder planted inside the tree cannot redirect saves outside it."""
+        parts = list(parts or [])
+        if not all(_valid_component(p) for p in parts):
+            raise ValueError(f"invalid category: {'/'.join(map(str, parts))!r}")
         d = self.current_date
-        return os.path.join(self.base_root, d.strftime("%Y"), d.strftime("%B"),
+        dest = os.path.join(self.base_root, d.strftime("%Y"), d.strftime("%B"),
                             d.strftime("%d-%m-%Y"), *parts)
+        base = os.path.realpath(self.base_root)
+        real = os.path.realpath(dest)
+        try:
+            inside = os.path.commonpath([real, base]) == base
+        except ValueError:                              # different drives on Windows
+            inside = False
+        if not inside:
+            raise ValueError("category folder would be outside the clip folder")
+        return dest
+
+    @staticmethod
+    def _clip_filename(paper, page, cols, size, date_s, n=1):
+        tail = "" if n == 1 else f"_{n}"
+        return f"{_safe_name(paper) or 'Clip'}, Page-{page}, Pos-{cols}, S-{size}, Date-{date_s}{tail}.jpg"
 
     def _unique_name(self, folder, paper, page, cols, size, date_s):
         """Same filename as always; if it already exists, _2, _3 … goes at the very end (after the date)
-        (the old app asked, then did exactly this)."""
+        (the old app asked, then did exactly this). No ceiling: the old _99 cap
+        returned the existing _99 name and the save overwrote that clip. The
+        actual save does not rely on this check-then-write (see
+        _write_bytes_no_overwrite); this stays for callers that only need a name."""
         n = 1
         while True:
-            tail = "" if n == 1 else f"_{n}"
-            fname = f"{_safe_name(paper)}, Page-{page}, Pos-{cols}, S-{size}, Date-{date_s}{tail}.jpg"
-            if not os.path.exists(os.path.join(folder, fname)):
+            fname = self._clip_filename(paper, page, cols, size, date_s, n)
+            if not os.path.lexists(os.path.join(folder, fname)):
                 return fname, cols, n > 1
             n += 1
-            if n > 99:
-                return fname, cols, True
 
     def save(self, categories, line):
         """Save the current clips into one or more categories.  Returns at once:
@@ -829,7 +1127,20 @@ class EngineBase:
         if not meta["ok"]:
             return {"ok": False, "error": (meta["errors"] or ["Enter page, columns and size, e.g.  B1 1-3 4x6"])[0],
                     "meta": _meta_json(meta)}
-        cats = [c for c in categories if c]
+        if isinstance(categories, str) or not isinstance(categories, (list, tuple)):
+            return {"ok": False, "error": "Pick a category first (quick-save key or click one)."}
+        cats = []
+        for c in categories:
+            if not c:
+                continue
+            parts = _category_parts(c)
+            if parts is None:
+                # Reject BEFORE the document is cleared, so a bad category
+                # (traversal from sync/UI/phone) never eats the clip.
+                return {"ok": False, "error": f"Invalid category name: {c!r}"}
+            normalised = "/".join(parts)
+            if normalised not in cats:                  # same category twice = one file, not a _2 duplicate
+                cats.append(normalised)
         if not cats:
             return {"ok": False, "error": "Pick a category first (quick-save key or click one)."}
         with self.doc.lock:
@@ -847,8 +1158,10 @@ class EngineBase:
             # click can't leak into this save
             frozen = self.doc.frozen_copy()
             po = self.paper_opts()
-            ctx["out_w"] = int(po.get("out_width") or self.extra_settings.get("out_width", 0) or 0)
-            ctx["target_kb"] = int(po.get("target_kb") or self.extra_settings.get("fit_target_kb", 500) or 500)
+            if not isinstance(po, dict):
+                po = {}
+            ctx["out_w"] = int(_num(po.get("out_width"), 0) or _num(self.extra_settings.get("out_width"), 0))
+            ctx["target_kb"] = int(_num(po.get("target_kb"), 0) or _num(self.extra_settings.get("fit_target_kb"), 500) or 500)
             self.doc.clear()
             del self.doc._undo[:-5]
         self.last_page, self.last_pos, self.last_size = meta["page"], "", meta["size"]
@@ -866,82 +1179,115 @@ class EngineBase:
                          daemon=True, name="NAB-Save").start()
         return {"ok": True, "id": sid, "meta": _meta_json(meta)}
 
+    def _restore_snapshot(self, snapshot):
+        """Give saved-away clips back after a failed/partial save or an undo,
+        WITHOUT clobbering work pasted since the save started (the document is
+        cleared up-front so the next clip can be pasted while saving; the old
+        restore replaced whatever was there). Restored layers go first, newer
+        layers keep their place after them; ids already present are not
+        duplicated. Returns the layer count."""
+        with self.doc.lock:
+            have = list(self.doc.layers)
+            have_free = self.doc.free
+            if have:
+                self.doc.checkpoint()                   # Ctrl+Z can undo this restore itself
+            self.doc._restore(snapshot)
+            restored_ids = {l.id for l in self.doc.layers}
+            self.doc.layers = self.doc.layers + [l for l in have if l.id not in restored_ids]
+            self.doc.free = bool(have_free or self.doc.free)
+            self.doc.touch()
+            return len(self.doc.layers)
+
     def _save_worker(self, sid, frozen, cats, ctx, snapshot):
         saved, failed = [], []
-        date = ctx["date"]
-        date_s = date.strftime("%d-%m-%Y")
-        paper = ctx["paper"]
-        logo_full = self.get_logo(paper, small=False)
-        if logo_full is None and paper:
-            self.toast(f"⚠ No logo for {paper.upper()}", "warn", 4500)
-        pages = {}            # header flag → composed canvas (cached per save)
-
-        def canvas_for(sh):
-            if sh not in pages:
-                htxt = f"Page-{ctx['page']}, Pos-{ctx['cols']}, Date-{date_s}"
-                if getattr(self, "brand", True):
-                    cv, hh_, _pw = frozen.compose(1.0, logo_full, ctx["logo_scale"], ctx["text_scale"], sh, htxt)
-                    hh_of[sh] = (hh_, 10)
-                else:
-                    cv = frozen.stitched(1.0)
-                    hh_of[sh] = (0, 0)
-                ow = ctx.get("out_w") or 0
-                if ow and 200 <= ow != cv.width:
-                    cv = cv.resize((ow, max(1, int(round(cv.height * ow / float(cv.width))))), Image.Resampling.LANCZOS)
-                pages[sh] = cv
-            return pages[sh]
-
-        enc = {}
-        hh_of = {}
-
-        def encoded_for(sh, canvas):
-            if sh not in enc:
-                if self.extra_settings.get("smart_fit", True) and not ctx["hd"]:
-                    tk = int(ctx.get("target_kb") or self.extra_settings.get("fit_target_kb", 500) or 500)
-                    bk = int(self.extra_settings.get("fit_big_kb", 780) or 780)
-                    enc[sh] = nab_core.fit_jpeg(canvas, target_kb=tk, big_target_kb=max(bk, tk))
-                else:
-                    buf = io.BytesIO()
-                    canvas.save(buf, "JPEG", quality=ctx["q"], optimize=True, subsampling=0)
-                    enc[sh] = (buf.getvalue(), {"q": ctx["q"], "kb": len(buf.getvalue()) // 1024, "scaled": 1.0})
-            return enc[sh]
-
-        def one(cat):
-            parts = cat.split("/")
-            sh = ctx["show_header"] and self.header_allowed(parts)
-            canvas = canvas_for(sh)
-            folder = self._dest_folder(parts)
-            os.makedirs(folder, exist_ok=True)
-            fname, pos, dup = self._unique_name(folder, paper, ctx["page"], ctx["cols"], ctx["size"], date_s)
-            path = os.path.join(folder, fname)
-            data, info = encoded_for(sh, canvas)
-            with open(path, "wb") as fh:
-                fh.write(data)
-            self._check_file_size(path)
-            hh_, bt_ = hh_of.get(sh, (0, 10))
-            self._reg_put([(path, hh_ / float(canvas.height), bt_ / float(canvas.height))])
-            return {"path": path, "category": cat, "time": datetime.datetime.now().strftime("%H:%M:%S"),
-                    "dup": dup, "pos": pos, "name": fname,
-                    "kb": int(len(data) / 1024), "q": info.get("q"), "scaled": info.get("scaled", 1.0)}
-
-        # compose both header variants once, up-front, single-threaded (PIL canvas
-        # objects are shared read-only by the per-category savers)
         try:
-            for sh in {ctx["show_header"] and self.header_allowed(c.split("/")) for c in cats}:
-                encoded_for(sh, canvas_for(sh))
+            date = ctx["date"]
+            date_s = date.strftime("%d-%m-%Y")
+            paper = ctx["paper"]
+            logo_full = self.get_logo(paper, small=False)
+            if logo_full is None and paper:
+                self.toast(f"⚠ No logo for {paper.upper()}", "warn", 4500)
+            pages = {}            # header flag → composed canvas (cached per save)
+            enc = {}
+            hh_of = {}
+            compose_lock = threading.Lock()   # cache fills are serialised: a failed pre-compose must not let 4 savers compose the same canvas at once
+
+            def canvas_for(sh):
+                with compose_lock:
+                    if sh not in pages:
+                        htxt = f"Page-{ctx['page']}, Pos-{ctx['cols']}, Date-{date_s}"
+                        if getattr(self, "brand", True):
+                            cv, hh_, _pw = frozen.compose(1.0, logo_full, ctx["logo_scale"], ctx["text_scale"], sh, htxt)
+                            hh_of[sh] = (hh_, 10)
+                        else:
+                            cv = frozen.stitched(1.0)
+                            hh_of[sh] = (0, 0)
+                        ow = ctx.get("out_w") or 0
+                        if ow and 200 <= ow != cv.width:
+                            cv = cv.resize((ow, max(1, int(round(cv.height * ow / float(cv.width))))), Image.Resampling.LANCZOS)
+                        pages[sh] = cv
+                    return pages[sh]
+
+            def encoded_for(sh, canvas):
+                with compose_lock:
+                    if sh not in enc:
+                        if self.extra_settings.get("smart_fit", True) and not ctx["hd"]:
+                            tk = int(_num(ctx.get("target_kb"), 500) or 500)
+                            bk = int(_num(self.extra_settings.get("fit_big_kb"), 780) or 780)
+                            enc[sh] = nab_core.fit_jpeg(canvas, target_kb=tk, big_target_kb=max(bk, tk))
+                        else:
+                            buf = io.BytesIO()
+                            canvas.save(buf, "JPEG", quality=ctx["q"], optimize=True, subsampling=0)
+                            enc[sh] = (buf.getvalue(), {"q": ctx["q"], "kb": len(buf.getvalue()) // 1024, "scaled": 1.0})
+                    return enc[sh]
+
+            def one(cat):
+                parts = _category_parts(cat)
+                if parts is None:
+                    raise ValueError(f"invalid category: {cat!r}")
+                sh = ctx["show_header"] and self.header_allowed(parts)
+                canvas = canvas_for(sh)
+                data, info = encoded_for(sh, canvas)    # encode before touching the disk: no empty folders/files on failure
+                folder = self._dest_folder(parts)
+                # Atomic, no-overwrite publish: temp file in the destination
+                # folder, then link to the first free name (_2, _3, … with no
+                # _99 ceiling). A crash/power cut leaves at most a .tmp, never
+                # a torn .jpg, and an existing clip is never truncated.
+                path, fname, dup = _write_bytes_no_overwrite(
+                    folder,
+                    lambda n: self._clip_filename(paper, ctx["page"], ctx["cols"], ctx["size"], date_s, n),
+                    data)
+                self._check_file_size(path)
+                hh_, bt_ = hh_of.get(sh, (0, 10))
+                self._reg_put([(path, hh_ / float(canvas.height), bt_ / float(canvas.height))])
+                return {"path": path, "category": cat, "time": datetime.datetime.now().strftime("%H:%M:%S"),
+                        "dup": dup, "pos": ctx["cols"], "name": fname,
+                        "kb": int(len(data) / 1024), "q": info.get("q"), "scaled": info.get("scaled", 1.0)}
+
+            # compose both header variants once, up-front, single-threaded (PIL canvas
+            # objects are shared read-only by the per-category savers)
+            try:
+                for sh in {ctx["show_header"] and self.header_allowed(_category_parts(c) or []) for c in cats}:
+                    encoded_for(sh, canvas_for(sh))
+            except Exception as e:
+                logging.error(f"save compose: {e}")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(cats))) as ex:
+                futs = {ex.submit(one, c): c for c in cats}
+                for f in concurrent.futures.as_completed(futs):
+                    try:
+                        saved.append(f.result())
+                    except Exception as e:
+                        logging.error(f"save {futs[f]}: {e}")
+                        failed.append({"category": futs[f], "error": str(e)})
         except Exception as e:
-            logging.error(f"save compose: {e}")
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(cats))) as ex:
-            futs = {ex.submit(one, c): c for c in cats}
-            for f in concurrent.futures.as_completed(futs):
-                try:
-                    saved.append(f.result())
-                except Exception as e:
-                    logging.error(f"save {futs[f]}: {e}")
-                    failed.append({"category": futs[f], "error": str(e)})
-        frozen = None
-        pages.clear()
-        enc.clear()
+            # Anything unexpected outside the per-category savers (logo, pool…)
+            # is a save failure like any other: report it and restore below,
+            # never leave the cleared document silently empty.
+            logging.exception("save worker")
+            if not failed:
+                failed.append({"category": ", ".join(cats), "error": str(e)})
+        finally:
+            frozen = None
         if saved:
             self.last_saved_path = os.path.dirname(saved[-1]["path"])
             self.last_active_date = datetime.datetime.now().strftime("%Y-%m-%d")
@@ -969,21 +1315,24 @@ class EngineBase:
                 self._check_goal()
             except Exception:
                 pass
-            self.status("COMPLETED!", "#10B981", 1800)
+            self.status("COMPLETED!" if not failed else "SAVED — SOME CATEGORIES FAILED",
+                        "#10B981" if not failed else "#F59E0B", 1800)
             self.hub.emit("saved", id=sid, files=saved, failed=failed, n=len(saved),
                           page=ctx["page"], cols=ctx["cols"], size=ctx["size"])
             self.hub.emit("recent_changed")
-        if failed and not saved:
-            # nothing written: give the clips back so no work is lost
-            with self.doc.lock:
-                self.doc._restore(snapshot)
-                self.doc.touch()
+        if failed:
+            # Give the clips back (merged with anything pasted meanwhile) so the
+            # failed categories can simply be saved again — for a partial save
+            # too, where the old code dropped the clip and the failed category
+            # was unrecoverable.
+            n = self._restore_snapshot(snapshot)
             self._preview_cache = None
-            self.status("SAVE FAILED", "#D32F2F", 3000)
-            self.hub.emit("clips", n=len(self.doc.layers), rev=self.doc.rev)
-            self.hub.emit("save_failed", id=sid, failed=failed)
-        elif failed:
-            self.hub.emit("save_partial", id=sid, failed=failed)
+            self.hub.emit("clips", n=n, rev=self.doc.rev)
+            if saved:
+                self.hub.emit("save_partial", id=sid, failed=failed, restored=True)
+            else:
+                self.status("SAVE FAILED", "#D32F2F", 3000)
+                self.hub.emit("save_failed", id=sid, failed=failed, restored=True)
 
     def _archive_saved(self, saved):
         """Add the new clips to the archive and warn if one looks like a clip that is already saved."""
@@ -1021,11 +1370,7 @@ class EngineBase:
             except Exception as e:
                 logging.error(f"undo_save remove {p}: {e}")
         self.session_history = [h for h in self.session_history if h.get("path") not in set(ls["files"])]
-        with self.doc.lock:
-            have = list(self.doc.layers)
-            self.doc._restore(ls["snapshot"])
-            self.doc.layers = self.doc.layers + [l for l in have if all(l.id != x.id for x in self.doc.layers)]
-            self.doc.touch()
+        self._restore_snapshot(ls["snapshot"])
         self._last_save = None
         self._preview_cache = None
         self.hub.emit("clips", n=len(self.doc.layers), rev=self.doc.rev)
@@ -1037,8 +1382,8 @@ class EngineBase:
     def _check_file_size(self, path):
         try:
             size_kb = os.path.getsize(path) / 1024
-            lo = self.extra_settings.get("min_file_size_kb", 20)
-            hi = self.extra_settings.get("max_file_size_kb", 5000)
+            lo = _num(self.extra_settings.get("min_file_size_kb"), 20)
+            hi = _num(self.extra_settings.get("max_file_size_kb"), 5000)
             if size_kb < lo:
                 self.toast(f"⚠ File is only {size_kb:.0f} KB (limit {lo} KB) — check the clip", "warn", 6000)
             elif size_kb > hi:

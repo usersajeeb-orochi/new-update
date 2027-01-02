@@ -40,7 +40,9 @@ ROLE_FILE = os.path.join(DOC, "nab_sync_role.json")      # per-PC, never synced
 
 def get_role():
     """{"role": "follower"|"owner", "id": ""}.  Every PC is a follower (download only) unless it was made the owner."""
-    d = _load_json(ROLE_FILE) or {}
+    d = _load_json(ROLE_FILE)
+    if not isinstance(d, dict):                 # wrong-shaped JSON must not brick startup
+        d = {}
     return {"role": "owner" if d.get("role") == "owner" else "follower", "id": "".join(c for c in str(d.get("id", "")) if c.isalnum() or c in "-_")[:40]}
 
 
@@ -71,11 +73,12 @@ def _load_json(path):
 
 
 def _save_json(path, value):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(value, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    # Same atomic writer as the engine's own settings saves (unique temp file,
+    # fsync, .bak of the previous good copy). A fixed '<path>.tmp' shared with
+    # save_settings() let a sync write and a local save interleave into one
+    # torn settings file.
+    import nab_engine
+    nab_engine._write_json(path, value)
 
 
 class FileAdapter:
@@ -388,7 +391,9 @@ class SyncManager:
                     self.last = {"time": time.time(), "result": None, "no_drive": True}
                     return None
                 role = get_role()
-                state = _load_json(STATE_FILE) or {}
+                state = _load_json(STATE_FILE)
+                if not isinstance(state, dict):
+                    state = {}
                 if state.get("_file") != drive_file_name():      # a different ID/file: forget versions and adopt what is there
                     state = {"_file": drive_file_name()}
                 res = sync_once(client, default_adapters(), state, gate=self._gate, push=(role["role"] == "owner"))

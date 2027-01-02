@@ -708,39 +708,59 @@ def run_edge(engine, srv):
                 sh.quit()
 
 
+TOOLS = ("tracker", "subscriptions", "tracker-end")
+
+
 def run_tool(name):
-    """Tk tools that still live in their own process: tracker / subscriptions / tracker-end."""
-    import nab_ui_scale
-    nab_ui_scale.enable_dpi_awareness()
-    import customtkinter as ctk
-    root = ctk.CTk()
-    root.withdraw()
-    code = 0
-    if name == "tracker":
-        import nab_tracker
-        win = nab_tracker.NewspaperTracker(root)
-        win.protocol("WM_DELETE_WINDOW", root.destroy)
-        win.bind("<Destroy>", lambda e: root.after(50, root.destroy) if e.widget is win else None)
-        root.mainloop()
-    elif name == "subscriptions":
-        import nab_subscriptions
-        root.paper_list = _papers()
-        nab_subscriptions.open_subscription_manager(root)
-        for w in root.winfo_children():
-            if w.winfo_class() == "Toplevel":
+    """Tk tools that still live in their own process: tracker / subscriptions / tracker-end.
+    Returns the process exit code (2 = tracker-end cancelled, or a bad tool name).
+    An unknown/missing name used to fall through, create a withdrawn Tk root and
+    exit 0 silently (or hang); it is now rejected before any window exists."""
+    if name not in TOOLS:
+        logging.error(f"unknown tool: {name!r} (expected one of {', '.join(TOOLS)})")
+        print(f"NAB: unknown tool {name!r} (expected: {', '.join(TOOLS)})", file=sys.stderr)
+        return 2
+    root = None
+    try:
+        import nab_ui_scale
+        nab_ui_scale.enable_dpi_awareness()
+        import customtkinter as ctk
+        root = ctk.CTk()
+        root.withdraw()
+        code = 0
+        if name == "tracker":
+            import nab_tracker
+            win = nab_tracker.NewspaperTracker(root)
+            win.protocol("WM_DELETE_WINDOW", root.destroy)
+            win.bind("<Destroy>", lambda e: root.after(50, root.destroy) if e.widget is win else None)
+            root.mainloop()
+        elif name == "subscriptions":
+            import nab_subscriptions
+            root.paper_list = _papers()
+            nab_subscriptions.open_subscription_manager(root)
+            tops = [w for w in root.winfo_children() if w.winfo_class() == "Toplevel"]
+            if not tops:
+                logging.error("subscriptions: no window was created")
+                return 1
+            for w in tops:
                 w.bind("<Destroy>", lambda e, w=w: root.after(50, root.destroy) if e.widget is w else None)
-        root.mainloop()
-    elif name == "tracker-end":
-        import nab_tracker
-        win = nab_tracker.NewspaperTracker(root)
-        win.withdraw()
-        res = win.session_end_confirm(parent=root)
-        code = 2 if res == "cancel" else 0
-        try:
-            root.destroy()
-        except Exception:
-            pass
-    sys.exit(code)
+            root.mainloop()
+        elif name == "tracker-end":
+            import nab_tracker
+            win = nab_tracker.NewspaperTracker(root)
+            win.withdraw()
+            res = win.session_end_confirm(parent=root)
+            code = 2 if res == "cancel" else 0
+        return code
+    except Exception:
+        logging.exception(f"tool {name} failed")
+        return 1
+    finally:
+        if root is not None:
+            try:
+                root.destroy()
+            except Exception:
+                pass
 
 
 def _papers():
@@ -748,7 +768,9 @@ def _papers():
         import json
         import nab_engine
         with open(os.path.join(nab_engine.DOC_DIR, "news_clipper_sources.json"), "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        # Wrong-shaped JSON must not brick the tool (it iterates this list).
+        return [p for p in data if isinstance(p, str) and p.strip()] if isinstance(data, list) else []
     except Exception:
         return []
 
@@ -779,7 +801,42 @@ def _setup_logging():
         pass
 
 
+_instance_lock = None
+
+
+def _claim_single_instance(wait_s=2.0):
+    """True if this process is the one NAB; False if another is already running
+    (its window is brought to the front instead of starting a second engine,
+    server, hotkey and settings writer).
+
+    The short wait covers restarts: os.execv()/the updater start the new copy
+    a moment before the old one has fully exited, and that new copy must claim
+    the slot rather than politely activating a window that is about to die."""
+    global _instance_lock
+    deadline = time.time() + wait_s
+    while True:
+        lock = W.try_single_instance()
+        if lock is not None:
+            _instance_lock = lock               # keep referenced for the life of the process
+            return True
+        if time.time() >= deadline:
+            break
+        time.sleep(0.2)
+    logging.info("NAB is already running; bringing its window to the front")
+    try:
+        h = W.find_window(TITLE)
+        if h:
+            W.activate(h)
+    except Exception:
+        pass
+    return False
+
+
 def main():
+    # Claim before _setup_logging: a second copy must not rotate the running
+    # copy's log file out from under it, let alone start a second engine.
+    if not _claim_single_instance():
+        return 0
     _setup_logging()
     _warm_imports()
     mode = os.environ.get("NAB_WINDOW", "")

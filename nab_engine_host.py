@@ -979,7 +979,8 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
         time.sleep(3)
         while True:
             try:
-                remote_ver, dl_url = U._github_get_latest_release()
+                info = U._github_get_latest_release_info()
+                remote_ver, dl_url = info["version"], info["url"]
                 if remote_ver and dl_url and U._ver(remote_ver) > U._ver(_app_version()):
                     self._update = {"stage": "downloading", "pct": 0, "version": remote_ver}
                     self.hub.emit("update", sticky=True, **self._update)
@@ -988,7 +989,9 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                     def prog(p):
                         self._update = {"stage": "downloading", "pct": int(p), "version": remote_ver}
                         self.hub.emit("update", sticky=True, **self._update)
-                    ok, err = U._github_download_silently(dl_url, dest, progress_cb=prog)
+                    ok, err = U._github_download_silently(dl_url, dest, progress_cb=prog,
+                                                          expected_digest=info.get("digest"),
+                                                          expected_size=info.get("size"))
                     if ok:
                         self._update = {"stage": "ready", "version": remote_ver, "path": dest}
                         self.hub.emit("update", sticky=True, **self._update)
@@ -1031,17 +1034,14 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 shutil.rmtree(out, ignore_errors=True)
                 os.makedirs(out, exist_ok=True)
                 with zipfile.ZipFile(path) as z:
-                    infos = z.infolist()
-                    total = sum(i.file_size for i in infos) or 1
-                    done = 0
-                    last = -1
-                    for i in infos:
-                        z.extract(i, out)
-                        done += i.file_size
+                    last = [-1]
+
+                    def unpacked(done, total):
                         pc = 5 + int(done * 80 / total)
-                        if pc != last:
-                            last = pc
+                        if pc != last[0]:
+                            last[0] = pc
                             emit(pc, "Unpacking the new version")
+                    U._safe_extract_zip(z, out, progress_cb=unpacked)   # zip-slip safe
                 root = out
                 if not os.path.exists(os.path.join(root, "NAB.exe")):
                     subs = [x for x in os.listdir(out) if os.path.isdir(os.path.join(out, x))]

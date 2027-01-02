@@ -298,9 +298,12 @@ class PSMixin:
         if ext not in EXTS:
             target += ".png"
             ext = ".png"
+        tmp = None
         try:
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            tmp = target + ".tmp" + ext
+            # Unique temp name: a fixed '<target>.tmp<ext>' let two saves of the
+            # same document interleave into one torn file before the replace.
+            tmp = "%s.%d.%d.tmp%s" % (target, os.getpid(), threading.get_ident(), ext)
             if ext in (".jpg", ".jpeg"):
                 img.save(tmp, "JPEG", quality=95, subsampling=0, optimize=True)
             elif ext == ".webp":
@@ -309,9 +312,17 @@ class PSMixin:
                 img.save(tmp, "BMP")
             else:
                 img.save(tmp, "PNG", optimize=True)
-            os.replace(tmp, target)
+            with open(tmp, "r+b") as fh:
+                os.fsync(fh.fileno())
+            os.replace(tmp, target)             # atomic: the old file survives a crash mid-save
+            tmp = None
         except Exception as ex:
             logging.exception("ps_save")
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except Exception:
+                    pass
             return {"ok": False, "error": "Could not save: %s" % ex}
         e["path"], e["name"] = target, os.path.splitext(os.path.basename(target))[0]
         e["saved_rev"] = e["doc"].rev

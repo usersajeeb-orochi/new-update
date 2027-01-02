@@ -1,4 +1,5 @@
 # nab_winutil.py — tiny Win32 helpers (no-ops elsewhere): window lookup, minimized test, foreground, global hotkey.
+import os
 import sys
 import threading
 import logging
@@ -360,3 +361,69 @@ def scan_image(base_path, timeout=600):
     if "0x80210015" in msg or "No scanner" in msg or "not found" in msg.lower():
         msg = "No scanner found. Connect and switch on the scanner (its Windows driver must be installed), then try again."
     return "", msg[:300]
+
+
+# ── single instance ──────────────────────────────────────────────────────────
+# The launcher's mutex only covers the splash, so a second double-click used
+# to start a whole second NAB (second engine/server/hotkey, both writing the
+# same settings and clip folders). The main app now holds this for its whole
+# life; helper processes (--tool/--mcp/--pdf-bot/--ocr-finder) deliberately do
+# not take it. The handle must stay referenced until exit — closing it (or
+# letting it be GC'd) frees the name. Process death frees it automatically,
+# so a crash can never leave a stale lock behind.
+class _SingleInstance:
+    def __init__(self, handle=None, fd=None, path=None):
+        self._handle, self._fd, self._path = handle, fd, path
+
+    def release(self):
+        if self._handle:
+            try:
+                kernel32.CloseHandle(ctypes.c_void_p(self._handle))
+            except Exception:
+                pass
+            self._handle = None
+        if self._fd is not None:
+            try:
+                os.close(self._fd)              # closing the fd drops the flock
+            except Exception:
+                pass
+            self._fd = None
+
+
+def try_single_instance(name="Local\\NAB_App_Once", lock_path=None):
+    """Claim the single-instance slot. Returns a handle to keep alive for the
+    life of the process, or None if another NAB already holds it. On any
+    unexpected failure to even test the lock, returns a dummy handle (the app
+    starting twice beats the app not starting at all)."""
+    if IS_WIN:
+        try:
+            kernel32.CreateMutexW.restype = ctypes.c_void_p
+            kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
+            kernel32.GetLastError.restype = ctypes.c_ulong
+            handle = kernel32.CreateMutexW(None, False, name)
+            if not handle:
+                logging.error("single-instance: CreateMutexW failed")
+                return _SingleInstance()
+            if kernel32.GetLastError() == 183:          # ERROR_ALREADY_EXISTS
+                kernel32.CloseHandle(ctypes.c_void_p(handle))
+                return None
+            return _SingleInstance(handle=handle)
+        except Exception as e:
+            logging.error(f"single-instance: {e}")
+            return _SingleInstance()
+    # POSIX (dev/tests): an flock()ed file — released by the OS on exit.
+    try:
+        import fcntl
+        path = lock_path or os.path.join(
+            os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "NAB", "nab.lock")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o666)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            os.close(fd)
+            return None
+        return _SingleInstance(fd=fd, path=path)
+    except Exception as e:
+        logging.error(f"single-instance: {e}")
+        return _SingleInstance()

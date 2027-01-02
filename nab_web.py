@@ -465,7 +465,12 @@ class Api:
         return {"text": self.e.explain_detection(a.get("text", ""))}
 
     def set_categories(self, a):
-        self.e.save_categories(a["cats"])
+        try:
+            ok = self.e.save_categories(a["cats"]) if "cats" in a else False
+        except ValueError as ex:
+            return {"ok": False, "error": str(ex)}
+        if not ok:
+            return {"ok": False, "error": "Could not save categories."}
         self.e.hub.emit("state_changed")
         return {"ok": True}
 
@@ -488,7 +493,8 @@ class Api:
         return {"ok": ok, "error": why}
 
     def set_papers(self, a):
-        self.e.save_sources(a["papers"])
+        if "papers" not in a or not self.e.save_sources(a["papers"]):
+            return {"ok": False, "error": "Paper list was empty or invalid — nothing saved."}
         self.e.hub.emit("state_changed")
         return {"ok": True}
 
@@ -594,7 +600,8 @@ class Api:
 
     def logo_remove(self, a):
         from nab_text import strip_emoji_prefix
-        self.e.logo_delete(strip_emoji_prefix(a["paper"]))
+        if not self.e.logo_delete(strip_emoji_prefix(a.get("paper", ""))):
+            return {"ok": False, "error": "Invalid paper name."}
         self.e.hub.emit("state_changed")
         return {"ok": True}
 
