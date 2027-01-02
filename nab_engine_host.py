@@ -77,6 +77,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
         self._started = False
         self._update = {"stage": "idle"}
         self._upload = {"running": False, "done": 0, "current": "", "last_error": ""}
+        self._pull = {"running": False, "done": 0, "total": 0, "current": "", "report": None, "error": ""}
         self._uploaded_file = os.path.join(os.path.dirname(self.settings_file), "nab_uploaded.json")
         self._load_uploaded()
 
@@ -123,7 +124,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 extra = {"new_layer": n.id if n else None}
             elif op == "move":
                 ok = d.op_move_selection(layer_id, shape, float(kw.get("dx", 0)), float(kw.get("dy", 0)),
-                                         float(kw.get("scale", 1.0)), bool(kw.get("cut", True)))
+                                         float(kw.get("scale", 1.0)), bool(kw.get("cut", True)), float(kw.get("angle",0)))
             elif op == "stamp":
                 png = kw.get("png", "")
                 if "," in png:
@@ -146,6 +147,18 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
             elif op == "pick":
                 r, g, b = d.op_pick(layer_id, kw.get("x", 0), kw.get("y", 0))
                 return {"ok": True, "color": [r, g, b], "hex": "#%02x%02x%02x" % (r, g, b)}
+            elif op in ("smudge","dodge","burn","sponge","sponge-desat","art-history","pattern","mixer"):
+                ok = d.op_brush_mode(layer_id, shape, op, tuple(kw.get("color",(0,0,0))), int(kw.get("alpha",90)))
+            elif op == "content_move":
+                ok = d.op_content_move(layer_id, shape, float(kw.get("dx",0)), float(kw.get("dy",0)))
+            elif op == "perspective":
+                ok = d.op_perspective(layer_id, kw.get("quad"))
+            elif op == "custom_shape":
+                ok = d.op_custom_shape(layer_id, kw.get("kind","star"), kw.get("x1",0),kw.get("y1",0),kw.get("x2",0),kw.get("y2",0),tuple(kw.get("color",(0,0,0))),int(kw.get("width",4)))
+            elif op == "path":
+                ok = d.op_path(layer_id, kw.get("anchors"), tuple(kw.get("color",(0,0,0))), int(kw.get("width",4)), bool(kw.get("fill")), bool(kw.get("close")))
+            elif op == "slice":
+                n=d.op_slice(layer_id,shape); ok=n is not None; extra={"new_layer":n.id if n else None}
             elif op == "resize":
                 ok = d.op_resize_layer(layer_id, kw.get("factor", 1.0))
             else:
@@ -271,6 +284,12 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 if n is None:
                     return self._fail("Nothing copied yet (select, then Ctrl+C).")
                 extra["new_layer"] = n.id
+            elif cmd == "opacity_blend":
+                d.set_opacity_blend(layer_id, kw.get("opacity"), kw.get("blend"))
+            elif cmd == "adjustment":
+                extra["new_layer"]=d.add_adjustment(layer_id, kw.get("adjust") or {}).id
+            elif cmd == "history":
+                extra["history"]=d.history_list()
             elif cmd == "clear":
                 d.clear()
             elif cmd == "undo":
@@ -352,8 +371,9 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                 "daily_report_enabled": self.extra_settings.get("daily_report_enabled", False),
                 "daily_report_hour": self.extra_settings.get("daily_report_hour", 18),
                 "daily_goal": self.daily_goal,
-                "base_root": self.base_root,
+                "base_root": self.base_root, "pull_source": self.extra_settings.get("pull_source", ""),
             },
+            "pull": dict(self._pull),
             "hotkeys": self.universal_hotkeys,
             "meta": {"page": self.last_page, "size": self.last_size},
             "draft_sync": {"cats": list(self.draft["cats"]), "line": self.draft["line"], "f": dict(self.draft["f"]), "rev": self.meta_rev},
@@ -390,7 +410,7 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
                                    ("autosave_interval", "autosave_interval", int),
                                    ("out_width", "out_width", int),
                                    ("daily_report_enabled", "daily_report_enabled", bool),
-                                   ("daily_report_hour", "daily_report_hour", int)):
+                                   ("daily_report_hour", "daily_report_hour", int), ("pull_source", "pull_source", str)):
                 if src in kw:
                     ex[dst] = cast(kw[src])
             if "daily_goal" in kw:
@@ -836,6 +856,34 @@ class Engine(PSMixin, MailMixin, ExtrasMixin, EngineBase, HeadlessOps):
             self.hub.emit("upload", **self._upload)
             self.hub.emit("state_changed")
         threading.Thread(target=run, daemon=True, name="NAB-Upload").start()
+        return {"ok": True}
+
+    def pull_now(self):
+        """One-click pull: copy new teammate clips from the shared folder."""
+        if self._pull["running"]:
+            return {"ok": False, "error": "Pull already running."}
+        source = self.extra_settings.get("pull_source", "")
+        if not source:
+            return {"ok": False, "error": "Set the shared team folder first (Settings → General → Team pull)."}
+        def run():
+            import nab_pull
+            self._pull.update(running=True, done=0, total=0, current="", report=None, error="")
+            self.hub.emit("pull", **self._pull)
+            def prog(i, total, rel, rep):
+                self._pull.update(done=i, total=total, current=rel)
+                self.hub.emit("pull", **self._pull)
+            try:
+                rep = nab_pull.pull_clips(source, self.base_root, progress=prog)
+                self._pull["report"] = rep
+                if not rep.get("ok"):
+                    self._pull["error"] = rep.get("error", "Pull failed")
+            except Exception as e:
+                self._pull["error"] = str(e)
+                logging.error(f"pull_now: {e}")
+            self._pull.update(running=False, current="")
+            self.hub.emit("pull", **self._pull)
+            self.hub.emit("state_changed")
+        threading.Thread(target=run, daemon=True, name="NAB-Pull").start()
         return {"ok": True}
 
     def upload_days(self):

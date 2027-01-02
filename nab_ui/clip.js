@@ -193,7 +193,7 @@
 
   async function onClips() {
     const r = await api("layers");
-    S.layers = r.layers; S.rev = r.rev; S.free = r.free; S.canvas = r.canvas; $("#undoBtn").disabled = !r.undo; $("#redoBtn").disabled = !r.redo;
+    S.layers = r.layers; S.history=r.history; renderHistory(); S.rev = r.rev; S.free = r.free; S.canvas = r.canvas; $("#undoBtn").disabled = !r.undo; $("#redoBtn").disabled = !r.redo;
     if (!S.layers.find(l => l.id === S.active)) S.active = S.layers.length ? S.layers[S.layers.length - 1].id : 0;
     if (S.sel && !S.layers.find(l => l.id === S.sel.layer)) S.sel = null;
     updateSizePanel();
@@ -289,7 +289,8 @@
       }
     }
     if (dr && dr.kind === "draw" && dr.shape) { const it = itemFor(dr.layer); if (it) strokeShape(it, dr.shape); }
-    if (S.pen && S.pen.pts.length) { ctx.strokeStyle = S.fg; ctx.lineWidth = 2; ctx.beginPath(); S.pen.pts.forEach((p, i) => { const [x, y] = fromLayer(S.pen.it, p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); ctx.fillStyle = "#fff"; ctx.fillRect(x - 3, y - 3, 6, 6); }); ctx.stroke(); }
+    if (S.path && S.path.anchors.length) { ctx.strokeStyle=S.fg;ctx.lineWidth=2;ctx.beginPath();S.path.anchors.forEach((a,i)=>{const [x,y]=fromLayer(S.path.it,a.p[0],a.p[1]);if(!i)ctx.moveTo(x,y);else{const pr=S.path.anchors[i-1];const [c1x,c1y]=fromLayer(S.path.it,pr.out[0],pr.out[1]);const [c2x,c2y]=fromLayer(S.path.it,a.in[0],a.in[1]);ctx.bezierCurveTo(c1x,c1y,c2x,c2y,x,y);}});ctx.stroke();S.path.anchors.forEach(a=>{const [x,y]=fromLayer(S.path.it,a.p[0],a.p[1]);ctx.fillStyle="#fff";ctx.fillRect(x-3,y-3,6,6);const [hx,hy]=fromLayer(S.path.it,a.out[0],a.out[1]);ctx.strokeStyle="#888";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(hx,hy);ctx.stroke();ctx.fillStyle=S.fg;ctx.beginPath();ctx.arc(hx,hy,3,0,7);ctx.fill();}); }
+    if (S.persp&&S.persp.pts.length){ctx.fillStyle="#2f8cff";S.persp.pts.forEach(p=>{const [x,y]=fromLayer(S.persp.it,p[0],p[1]);ctx.fillRect(x-4,y-4,8,8);});}
     if (S.poly && S.poly.pts.length) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); S.poly.pts.forEach((p, i) => { const [x, y] = fromLayer(S.poly.it, p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); }
     if (dr && (dr.kind === "shape" || dr.kind === "gradient")) { const [a, b] = fromLayer(dr.it, dr.x1, dr.y1), [c2, e2] = fromLayer(dr.it, dr.x2, dr.y2); ctx.strokeStyle = S.fg; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); if (dr.shapeKind === "ellipse") { ctx.beginPath(); ctx.ellipse((a + c2) / 2, (b + e2) / 2, Math.abs(c2 - a) / 2, Math.abs(e2 - b) / 2, 0, 0, Math.PI * 2); ctx.stroke(); } else if (dr.kind === "gradient" || dr.shapeKind === "line") { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, e2); ctx.stroke(); } else ctx.strokeRect(Math.min(a, c2), Math.min(b, e2), Math.abs(c2 - a), Math.abs(e2 - b)); ctx.setLineDash([]); }
     if (dr && dr.kind === "brush") {
@@ -386,10 +387,10 @@
     const sh = suggestHandle(x, y);
     if (sh) { S.drag = { kind: "sugg", h: sh }; return; }
     const it = hitLayer(x, y); if (!it) return;
-    if (S.tool === "text") { startText(it, x, y); return; }
+    if (S.tool === "text" || S.tool === "text-vertical") { S.textVert=S.tool==="text-vertical"; startText(it, x, y); return; }
     if (S.tool === "move" && S.sel) {
       const its = itemFor(S.sel.layer), bb = bboxOf(S.sel.shape);
-      if (cornerHit(x, y)) { const [cx, cy] = fromLayer(its, (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2); S.drag = { kind: "move", mode: "scale", x, y, cx, cy, d0: Math.hypot(x - cx, y - cy), dx: 0, dy: 0, scale: 1, copy: e.altKey }; return; }
+      if (cornerHit(x, y)) { const [cx, cy] = fromLayer(its, (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2); S.drag = { kind: "move", mode: e.altKey?"rotate":"scale", x, y, cx, cy, d0: Math.hypot(x - cx, y - cy), a0: Math.atan2(y-cy,x-cx), dx: 0, dy: 0, scale: 1, angle:0, copy: false }; return; }
       if (inSel(x, y)) { S.drag = { kind: "move", mode: "drag", x, y, dx: 0, dy: 0, scale: 1, copy: e.altKey }; return; }
     }
     if (S.tool === "move" && !S.sel) {
@@ -406,8 +407,13 @@
     if (S.tool === "bucket") { const [lx, ly] = toLayer(it, x, y); doEdit("bucket", { layer: it.id, x: lx, y: ly, color: hexRgb(S.fg), tol: e.shiftKey ? 60 : 32 }); return; }
     if (S.tool === "gradient") { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "gradient", layer: it.id, it, x1: lx, y1: ly, x2: lx, y2: ly, view: [[x, y], [x, y]] }; return; }
     if (S.tool.startsWith("shape-")) { const [lx, ly] = toLayer(it, x, y); S.drag = { kind: "shape", shapeKind: S.tool.slice(6), layer: it.id, it, x1: lx, y1: ly, x2: lx, y2: ly }; return; }
-    if (S.tool === "pen") { const [lx, ly] = toLayer(it, x, y); if (!S.pen || S.pen.layer !== it.id) S.pen = { layer: it.id, it, pts: [] }; S.pen.pts.push([lx, ly]); drawOv(); toast("Pen: " + S.pen.pts.length + " points — Enter draws, Esc cancels", "", 900); return; }
+    if (S.tool === "pen") { const [lx, ly] = toLayer(it, x, y); if (!S.path || S.path.layer !== it.id) S.path = { layer: it.id, it, anchors: [] }; const a={p:[lx,ly],in:[lx,ly],out:[lx,ly]}; S.path.anchors.push(a); S.pen=S.path; S.drag={kind:"penhandle",a,it}; drawOv(); toast("Pen anchor "+S.path.anchors.length+" — drag for curve handles, Enter draws, Alt+Enter fills","",1100); return; }
     if (S.tool === "polylasso") { const [lx, ly] = toLayer(it, x, y); if (!S.poly || S.poly.layer !== it.id) S.poly = { layer: it.id, it, pts: [] }; S.poly.pts.push([lx, ly]); drawOv(); return; }
+    if (["smudge","dodge","burn","sponge","art-history","pattern","mixer"].includes(S.tool)) { const [lx,ly]=toLayer(it,x,y); S.drag={kind:"brush",mode:e.altKey&&S.tool==="sponge"?"sponge-desat":S.tool,layer:it.id,view:[[x,y]],pts:[[lx,ly]],it}; return; }
+    if (S.tool==="content-move"){ if(!S.sel||S.sel.layer!==it.id){toast("Select first, then drag with content-aware move","warn",2000);return;} S.drag={kind:"cmove",x,y,dx:0,dy:0,it}; return; }
+    if (S.tool==="perspective"){ const [lx,ly]=toLayer(it,x,y); if(!S.persp||S.persp.layer!==it.id)S.persp={layer:it.id,it,pts:[]}; S.persp.pts.push([lx,ly]); toast("Perspective corner "+S.persp.pts.length+"/4 (TL TR BR BL)","",1200); if(S.persp.pts.length===4){const q=S.persp.pts;S.persp=null;doEdit("perspective",{layer:it.id,quad:q});} drawOv(); return; }
+    if (S.tool==="slice"||S.tool.startsWith("custom-")){const [lx,ly]=toLayer(it,x,y);S.drag={kind:S.tool==="slice"?"slice":"custom",shapeKind:S.tool.slice(7),layer:it.id,it,x1:lx,y1:ly,x2:lx,y2:ly};return;}
+    if (S.tool==="path-select"){ if(S.path&&S.path.anchors.length){let bi=-1,bd=1e9;S.path.anchors.forEach((a,i)=>{const [vx,vy]=fromLayer(S.path.it,a.p[0],a.p[1]);const d=Math.hypot(vx-x,vy-y);if(d<bd){bd=d;bi=i;}}); if(bd<24){S.drag={kind:"anchor",i:bi,it:S.path.it};return;}} toast("Draw a pen path first, then drag its anchors","warn",1800); return; }
     if (S.tool === "clone") {
       const [lx, ly] = toLayer(it, x, y);
       if (e.altKey) { S.cloneSrc = { layer: it.id, x: lx, y: ly }; toast("Source set — now paint where you want to copy to", "", 1800); return; }
@@ -440,11 +446,15 @@
     if (d.kind === "sugg") { const it = itemFor(S.suggest.layer), [lx, ly] = toLayer(it, x, y), r = S.suggest.rect; if (d.h.includes("w")) r[0] = Math.min(lx, r[2] - 20); if (d.h.includes("e")) r[2] = Math.max(lx, r[0] + 20); if (d.h.includes("n")) r[1] = Math.min(ly, r[3] - 20); if (d.h.includes("s")) r[3] = Math.max(ly, r[1] + 20); drawOv(); return; }
     if (d.kind === "draw") { d.last = [x, y]; d.shiftNow = e.shiftKey; growShape(d); drawOv(); return; }
     if (d.kind === "brush") { const [lx, ly] = toLayer(d.it, x, y); d.view.push([x, y]); d.pts.push([lx, ly]); drawOv(); return; }
+    if (d.kind==="penhandle"){const [lx,ly]=toLayer(d.it,x,y);d.a.out=[lx,ly];d.a.in=[2*d.a.p[0]-lx,2*d.a.p[1]-ly];drawOv();return;}
+    if (d.kind==="anchor"){const [lx,ly]=toLayer(d.it,x,y);const a=S.path.anchors[d.i],dx=lx-a.p[0],dy=ly-a.p[1];a.p=[lx,ly];a.in=[a.in[0]+dx,a.in[1]+dy];a.out=[a.out[0]+dx,a.out[1]+dy];drawOv();return;}
+    if (d.kind==="cmove"){d.dx=(x-d.x)/scale()*d.it.sx;d.dy=(y-d.y)/scale()*d.it.sy;return;}
+    if (d.kind==="slice"||d.kind==="custom"){const [lx,ly]=toLayer(d.it,x,y);d.x2=lx;d.y2=ly;drawOv();return;}
     if (d.kind === "gradient" || d.kind === "shape") { const [lx, ly] = toLayer(d.it, x, y); d.x2 = lx; d.y2 = ly; if (d.view) d.view[1] = [x, y]; drawOv(); return; }
     if (d.kind === "move") {
       const it = itemFor(S.sel.layer), k = scale();
       if (d.mode === "drag") { d.dx = (x - d.x) / k * it.sx; d.dy = (y - d.y) / k * it.sy; }
-      else { d.scale = Math.max(0.1, Math.min(8, Math.hypot(x - d.cx, y - d.cy) / (d.d0 || 1))); }
+      else if(d.mode==="rotate"){d.angle=-(Math.atan2(y-d.cy,x-d.cx)-d.a0)*180/Math.PI;} else { d.scale = Math.max(0.1, Math.min(8, Math.hypot(x - d.cx, y - d.cy) / (d.d0 || 1))); }
       drawOv();
     }
   });
@@ -475,13 +485,18 @@
       if (d.clone) await doEdit("clone", { layer: d.layer, ...d.clone, shape: sh });
       else if (d.mode === "paint") await doEdit("paint", { layer: d.layer, shape: sh, color: hexRgb(S.fg) });
       else if (d.mode === "heal") await doEdit("heal", { layer: d.layer, shape: sh });
+      else if (["smudge","dodge","burn","sponge","sponge-desat","art-history","pattern","mixer"].includes(d.mode)) await doEdit(d.mode,{layer:d.layer,shape:sh,color:hexRgb(S.fg)});
       else await doEdit("erase", { layer: d.layer, shape: sh }); } return; }
+    if (d.kind==="penhandle"||d.kind==="anchor"){drawOv();return;}
+    if (d.kind==="cmove"){const sel=S.sel;S.sel=null;await doEdit("content_move",{layer:sel.layer,shape:sel.shape,dx:d.dx,dy:d.dy});return;}
+    if (d.kind==="slice"){await doEdit("slice",{layer:d.layer,shape:{type:"rect",x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2}});return;}
+    if (d.kind==="custom"){await doEdit("custom_shape",{layer:d.layer,kind:d.shapeKind,x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,color:hexRgb(S.fg),width:Math.max(2,S.brush/4)});return;}
     if (d.kind === "gradient") { await doEdit("gradient", { layer: d.layer, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, color1: hexRgb(S.fg), color2: hexRgb(S.bg), shape: S.sel && S.sel.layer === d.layer ? S.sel.shape : undefined }); return; }
     if (d.kind === "shape") { await doEdit("shape", { layer: d.layer, kind: d.shapeKind, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, color: hexRgb(S.fg), width: Math.max(2, S.brush / 4) }); return; }
     if (d.kind === "move") {
-      if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && Math.abs(d.scale - 1) < 0.01) { drawOv(); return; }
+      if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && Math.abs(d.scale - 1) < 0.01 && !d.angle) { drawOv(); return; }
       const sel = S.sel; S.sel = null;
-      await doEdit("move", { layer: sel.layer, shape: sel.shape, dx: d.dx, dy: d.dy, scale: d.scale, cut: !d.copy });
+      await doEdit("move", { layer: sel.layer, shape: sel.shape, dx: d.dx, dy: d.dy, scale: d.scale, angle:d.angle||0, cut: !d.copy });
     }
   });
   stage.addEventListener("pointerleave", () => { S.ruler.mx = S.ruler.my = -1; drawRulers(); });
@@ -497,7 +512,7 @@
   }, { passive: false });
   stage.addEventListener("dblclick", (e) => { if (e.target.closest("#rulerCorner")) return; if (S.tool === "polylasso" && S.poly) return closePoly(); if (S.tool === "pen" && S.pen) return closePen(); S.V = { z: 1, cx: .5, cy: .5 }; applyView(); hiresSoon(); });
   function closePoly() { if (S.poly && S.poly.pts.length >= 3) { S.sel = { layer: S.poly.layer, shape: { type: "poly", points: S.poly.pts } }; } S.poly = null; drawOv(); }
-  async function closePen() { const pen = S.pen; S.pen = null; if (pen && pen.pts.length >= 2) await doEdit("paint", { layer: pen.layer, shape: { type: "stroke", points: pen.pts, width: Math.max(2, S.brush / 3) }, color: hexRgb(S.fg) }); else drawOv(); }
+  async function closePen(fill) { const pen=S.path; if(pen&&pen.anchors.length>=2){await doEdit("path",{layer:pen.layer,anchors:pen.anchors,color:hexRgb(S.fg),width:Math.max(2,S.brush/3),fill:!!fill,close:!!fill});} else drawOv(); }
   window.addEventListener("resize", debounce(() => { measure(); applyView(); hiresSoon(); }, 100));
 
   // ───────────────────────── edits ─────────────────────────
@@ -537,7 +552,8 @@
     const txt = inp.value.trim(), c = tctx; tctx = null; box.classList.add("hidden"); if (!txt) return;
     const fpx = Math.max(16, Math.round(c.it.w * c.it.sx * 0.035)), cv = document.createElement("canvas"), g = cv.getContext("2d");
     const font = "700 " + fpx + 'px "Segoe UI","Nirmala UI",Arial,sans-serif'; g.font = font;
-    cv.width = Math.ceil(g.measureText(txt).width) + 10; cv.height = Math.ceil(fpx * 1.5); g.font = font; g.fillStyle = S.textColor; g.textBaseline = "top"; g.fillText(txt, 4, 3);
+    if(S.textVert){cv.width=Math.ceil(fpx*1.4);cv.height=Math.ceil(fpx*1.25*txt.length)+10;g.font=font;g.fillStyle=S.textColor;g.textBaseline="top";[...txt].forEach((ch,i)=>g.fillText(ch,4,3+i*fpx*1.25));}
+    else{cv.width = Math.ceil(g.measureText(txt).width) + 10; cv.height = Math.ceil(fpx * 1.5); g.font = font; g.fillStyle = S.textColor; g.textBaseline = "top"; g.fillText(txt, 4, 3);}
     const [lx, ly] = toLayer(c.it, c.x, c.y);
     await doEdit("stamp", { layer: c.it.id, x: lx, y: ly, png: cv.toDataURL("image/png") });
   }
@@ -545,7 +561,8 @@
   $("#textInput").addEventListener("keydown", (e) => { if (isRulerKey(e)) return; e.stopPropagation(); if (e.key === "Enter") commitText(); if (e.key === "Escape") { $("#textBox").classList.add("hidden"); tctx = null; stage.focus(); } });
 
   // ───────────────────────── layers panel ─────────────────────────
-  function renderLayers() {
+  function renderHistory(){const h=$("#historyPanel");if(!h)return;const u=(S.history&&S.history.undo)||[],r=(S.history&&S.history.redo)||[];h.innerHTML=u.map((x,i)=>'<div class="ly"><span class="nm">'+esc(x)+'</span></div>').join("")+r.map(x=>'<div class="ly hid"><span class="nm">'+esc(x)+'</span></div>').join("");}
+  function renderLayers() { const _al=S.layers.find(l=>l.id===S.active); const _op=$("#lyOpacity"),_bl=$("#lyBlend"); if(_al&&_op){_op.value=Math.round((_al.opacity==null?1:_al.opacity)*100);_bl.value=_al.blend||"normal";}
     updateSizePanel(); const box = $("#layers"); box.innerHTML = ""; const _seen = S._lyIds || (S._lyIds = new Set());
     S.layers.slice().reverse().forEach((l) => {
       const d = document.createElement("div"); d.className = "ly" + (_seen.has(l.id) ? "" : " in") + (l.id === S.active ? " sel" : "") + (l.visible ? "" : " hid"); d.dataset.id = l.id;
@@ -749,7 +766,7 @@
   async function undoSave() { const r = await api("undo_save"); if (r.ok) toast("Save undone", "ok", 1800); else toast(r.error || "Can't undo", "warn", 2000); }
 
   // ───────────────────────── keyboard ─────────────────────────
-  const KEYTOOL = { m: "marquee", w: "wand", l: "lasso", v: "move", b: "paint", e: "brush", s: "clone", t: "text", j: "heal", g: "bucket", i: "eyedropper", z: "zoom", h: "hand", u: "shape-rect" };
+  const KEYTOOL = { m: "marquee", w: "wand", l: "lasso", v: "move", b: "paint", e: "brush", s: "clone", t: "text", j: "heal", g: "bucket", i: "eyedropper", z: "zoom", h: "hand", u: "shape-rect", r:"smudge", o:"dodge", y:"art-history", k:"slice", a:"path-select", p:"pen" };
 
   // ───────── Photoshop mode: tabs (one canvas per image), Ctrl+S / Ctrl+Shift+S / Ctrl+E ─────────
   S.ps = { on: false, cur: 0, docs: [] };
@@ -879,7 +896,7 @@
     if (e.shiftKey && k.toLowerCase() === "u") { setTool("shape-ellipse"); return; }
     if (e.shiftKey && k.toLowerCase() === "p") { setTool("pen"); return; }
     if (k.toLowerCase() === "x" && !e.shiftKey) { const t2 = S.fg; S.fg = S.bg; S.bg = t2; syncColors(); toast("Colours swapped", "", 800); return; }
-    if (k === "Enter" && S.tool === "pen" && S.pen) { e.preventDefault(); return closePen(); }
+    if (k === "Enter" && S.tool === "pen" && S.path) { e.preventDefault(); return closePen(e.altKey); }
     if (k === "Enter" && S.tool === "polylasso" && S.poly) { e.preventDefault(); return closePoly(); }
     const lk = k.toLowerCase(); if (KEYTOOL[lk] && !e.shiftKey) { e.preventDefault(); setTool(KEYTOOL[lk]); return; }
     if (lk === "p") { e.preventDefault(); MAIN.paperMenu(); return; }
@@ -916,6 +933,8 @@
   $("#fileIn").onchange = (e) => openFiles(e.target.files); $("#openBtn").onclick = openDialog; $("#savedBtn").onclick = () => MAIN.recent();
   window.CLIP_open = openDialog;
   $("#suggestBtn").onclick = applySuggest; $("#suggestX").onclick = () => { S.suggest = null; $("#suggest").classList.add("hidden"); drawOv(); };
+  const _opEl=$("#lyOpacity"),_blEl=$("#lyBlend"); if(_opEl)_opEl.onchange=()=>layerCmdFor(S.active,"opacity_blend",{opacity:_opEl.value/100,blend:_blEl.value}); if(_blEl)_blEl.onchange=()=>layerCmdFor(S.active,"opacity_blend",{opacity:_opEl.value/100,blend:_blEl.value});
+  $$("[data-adj]").forEach(b=>b.onclick=()=>layerCmdFor(S.active,"adjustment",{adjust:{type:b.dataset.adj}}));
   $("#lyDup").onclick = () => layerCmd("duplicate"); $("#lyMerge").onclick = () => layerCmd("merge_down"); $("#lySide").onclick = () => layerCmd("merge_side"); $("#lyDel").onclick = () => layerCmd("delete");
   $$("[data-f]").forEach(b => b.onclick = () => filter(b.dataset.f));
   $('[data-f="deskew"]') && ($('[data-f="deskew"]').onclick = async () => { if (!S.active) return; const r = await api("filter", { name: "deskew", layer: S.active }); if (r.ok) { onClips(); toast("Straightened by " + r.angle + "°", "ok", 1800); } else toast(r.error || "Failed", "warn", 2400); });

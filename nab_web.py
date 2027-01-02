@@ -271,7 +271,7 @@ class Api:
 
     def layers(self, a):
         d = self.e.doc
-        return {"layers": d.info(), "free": d.free, "canvas": list(d.canvas_size()), "rev": d.rev, "undo": d.history_depth()[0], "redo": d.history_depth()[1]}
+        return {"layers": d.info(), "free": d.free, "canvas": list(d.canvas_size()), "rev": d.rev, "undo": d.history_depth()[0], "redo": d.history_depth()[1], "history": d.history_list()}
 
     def detect_log(self, a):
         return self.e.detect_log_get()
@@ -616,6 +616,9 @@ class Api:
     # ---- upload / sync / update / tools / connections ----------------------
     def upload_now(self, a):
         return self.e.upload_now()
+
+    def pull_now(self, a):
+        return self.e.pull_now()
 
     def upload_days(self, a):
         return self.e.upload_days()

@@ -129,6 +129,21 @@
         <button class="tb" data-tool="shape-line" title="Line shape — drag a straight line">╱</button>
         <button class="tb" data-tool="pen" title="Pen / path (Shift+P) — click points, Enter draws the path, Esc cancels">🖋</button>
         <button class="tb" data-tool="text" title="Text (T)">T</button>
+        <button class="tb" data-tool="text-vertical" title="Vertical type">T↓</button>
+        <button class="tb" data-tool="smudge" title="Smudge (R)">≋</button>
+        <button class="tb" data-tool="dodge" title="Dodge — lighten (O)">☀</button>
+        <button class="tb" data-tool="burn" title="Burn — darken (Shift+O)">●</button>
+        <button class="tb" data-tool="sponge" title="Sponge — saturate, Alt desaturate">▦</button>
+        <button class="tb" data-tool="art-history" title="Art history brush (Y)">↺</button>
+        <button class="tb" data-tool="pattern" title="Pattern stamp">▩</button>
+        <button class="tb" data-tool="mixer" title="Mixer brush">◐</button>
+        <button class="tb" data-tool="content-move" title="Content-aware move — select first, drag">✦</button>
+        <button class="tb" data-tool="perspective" title="Perspective warp — click 4 new corners">⬔</button>
+        <button class="tb" data-tool="slice" title="Slice — drag a slice to its own layer (K)">▥</button>
+        <button class="tb" data-tool="custom-star" title="Custom shape: star">★</button>
+        <button class="tb" data-tool="custom-heart" title="Custom shape: heart">♥</button>
+        <button class="tb" data-tool="custom-arrow" title="Custom shape: arrow">➔</button>
+        <button class="tb" data-tool="path-select" title="Path selection — drag pen anchors (A)">➤</button>
         <span class="fgwrap" title="Foreground / background colour (X swaps)"><input type="color" id="fgColor" value="#d32f2f"><input type="color" id="bgColor" value="#ffffff"></span>
         <span class="sep"></span>
         <button class="tb act" data-act="crop" title="Crop to selection (C)">⛶</button>
@@ -179,6 +194,10 @@
           <button class="mini" id="lyDel" title="Delete layer">🗑</button>
         </div>
         <div id="layers" class="layers"></div>
+        <div class="row"><label>Opacity <input type="range" id="lyOpacity" min="0" max="100" value="100"></label>
+        <select id="lyBlend"><option>normal</option><option>multiply</option><option>screen</option><option>overlay</option><option>darken</option><option>lighten</option><option>difference</option><option>soft-light</option><option>hard-light</option><option>color-dodge</option><option>color-burn</option><option>exclusion</option></select></div>
+        <div class="btn-grid"><button class="b" data-adj="levels">Adj Levels</button><button class="b" data-adj="invert">Adj Invert</button><button class="b" data-adj="grayscale">Adj B/W</button><button class="b" data-adj="saturation">Adj Saturation</button><button class="b" data-adj="posterize">Adj Posterize</button><button class="b" data-adj="threshold">Adj Threshold</button></div>
+        <div class="panel-h"><b>History</b></div><div id="historyPanel" class="layers"></div>
       </div>
       <div class="panel">
         <div class="panel-h"><b data-i18n="adjust">Image</b></div>

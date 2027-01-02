@@ -266,13 +266,49 @@ def suggest_crop(img):
         return None
 
 
+def _blend(base, top, mode):
+    if mode=="normal": return top
+    if mode=="multiply": return ImageChops.multiply(base,top)
+    if mode=="screen": return ImageChops.screen(base,top)
+    if mode=="darken": return ImageChops.darker(base,top)
+    if mode=="lighten": return ImageChops.lighter(base,top)
+    if mode=="difference": return ImageChops.difference(base,top)
+    try:
+        import numpy as _np
+        b=_np.asarray(base).astype(_np.float32)/255; t=_np.asarray(top).astype(_np.float32)/255
+        if mode=="overlay": r=_np.where(b<.5,2*b*t,1-2*(1-b)*(1-t))
+        elif mode=="soft-light": r=(1-2*t)*b*b+2*t*b
+        elif mode=="hard-light": r=_np.where(t<.5,2*b*t,1-2*(1-b)*(1-t))
+        elif mode=="color-dodge": r=_np.clip(b/_np.maximum(1-t,1e-3),0,1)
+        elif mode=="color-burn": r=1-_np.clip((1-b)/_np.maximum(t,1e-3),0,1)
+        elif mode=="exclusion": r=b+t-2*b*t
+        else: r=t
+        return Image.fromarray((_np.clip(r,0,1)*255).astype("uint8"))
+    except Exception: return top
+def _apply_adjust(img, adj, opacity=1.0):
+    adj=adj or {}; t=adj.get("type","levels"); out=img
+    if t=="invert": out=ImageOps.invert(img)
+    elif t=="grayscale": out=ImageOps.grayscale(img).convert("RGB")
+    elif t=="saturation": out=ImageEnhance.Color(img).enhance(float(adj.get("factor",1.4)))
+    elif t=="hue":
+        hsv=img.convert("HSV"); h,s,v=hsv.split(); h=h.point(lambda q:(q+int(adj.get("shift",30)))%256); out=Image.merge("HSV",(h,s,v)).convert("RGB")
+    elif t=="posterize": out=ImageOps.posterize(img,int(adj.get("bits",3)))
+    elif t=="threshold": out=ImageOps.grayscale(img).point(lambda q:255 if q>int(adj.get("level",128)) else 0).convert("RGB")
+    else:
+        b,c,g=float(adj.get("brightness",1)),float(adj.get("contrast",1)),float(adj.get("gamma",1))
+        if abs(b-1)>1e-3: out=ImageEnhance.Brightness(out).enhance(b)
+        if abs(c-1)>1e-3: out=ImageEnhance.Contrast(out).enhance(c)
+        if abs(g-1)>1e-3: out=out.point([int(255*((i/255)**(1/g))) for i in range(256)]*3)
+    return Image.blend(img,out,opacity) if opacity<0.999 else out
 # ─────────────────────────────────────────────────────────────────────────────
 #  Layer / Document
 # ─────────────────────────────────────────────────────────────────────────────
+BLEND_MODES = ("normal","multiply","screen","overlay","darken","lighten","difference","soft-light","hard-light","color-dodge","color-burn","exclusion")
 class Layer:
-    __slots__ = ("id", "img", "name", "visible", "align", "_scaled", "x", "y")
+    __slots__ = ("id", "img", "name", "visible", "align", "_scaled", "x", "y", "opacity", "blend", "kind", "adjust")
 
-    def __init__(self, img, name="Clip", visible=True, align="center", lid=None, x=0, y=0):
+    def __init__(self, img, name="Clip", visible=True, align="center", lid=None, x=0, y=0, opacity=1.0, blend="normal", kind="pixel", adjust=None):
+        self.opacity=max(0.0,min(1.0,float(opacity))); self.blend=blend if blend in BLEND_MODES else "normal"; self.kind=kind; self.adjust=dict(adjust or {})
         self.x = x          # canvas position — only used while Document.free is True
         self.y = y
         self.id = lid or next(_ids)
@@ -302,7 +338,8 @@ class Layer:
 
     def info(self):
         return {"id": self.id, "name": self.name, "visible": self.visible,
-                "align": self.align, "w": self.img.width, "h": self.img.height, "x": self.x, "y": self.y}
+                "align": self.align, "w": self.img.width, "h": self.img.height, "x": self.x, "y": self.y,
+                "opacity": self.opacity, "blend": self.blend, "kind": self.kind, "adjust": dict(self.adjust)}
 
 
 class _Snap(list):
@@ -316,19 +353,20 @@ class Document:
         self.rev = 0
         self._undo = []
         self._redo = []
+        self._hist=[]; self._hist_redo=[]
         self.lock = threading.RLock()
         self.clipboard = None            # internal copy/cut buffer (RGBA PIL)
 
     # ---- bookkeeping --------------------------------------------------------
     def _snap(self):
-        s = _Snap((l.id, l.img, l.name, l.visible, l.align, l.x, l.y) for l in self.layers)
+        s = _Snap((l.id, l.img, l.name, l.visible, l.align, l.x, l.y, l.opacity, l.blend, l.kind, dict(l.adjust)) for l in self.layers)
         s.free = self.free
         return s
 
     def _restore(self, snap):
         old = {l.id: l for l in self.layers}
         out = []
-        for lid, img, name, vis, al, x, y in snap:
+        for lid, img, name, vis, al, x, y, *rest in snap:
             l = old.get(lid)
             if l is None:
                 l = Layer(img, name, vis, al, lid=lid)
@@ -337,6 +375,7 @@ class Document:
                     l.set_img(img)
                 l.name, l.visible, l.align = name, vis, al
             l.x, l.y = x, y
+            if len(rest)>=4: l.opacity,l.blend,l.kind,l.adjust=rest[0],rest[1],rest[2],dict(rest[3] or {})
             out.append(l)
         self.layers = out
         self.free = bool(getattr(snap, "free", False))
@@ -345,7 +384,7 @@ class Document:
         """Independent copy of the visible layers (image objects are shared — edits replace, never mutate)."""
         d = Document()
         d.free = self.free
-        d.layers = [Layer(l.img, l.name, True, l.align, x=l.x, y=l.y) for l in self.layers if l.visible]
+        d.layers = [Layer(l.img, l.name, True, l.align, x=l.x, y=l.y, opacity=l.opacity, blend=l.blend, kind=l.kind, adjust=l.adjust) for l in self.layers if l.visible]
         return d
 
     # ---- free canvas ----------------------------------------------------------
@@ -430,17 +469,19 @@ class Document:
         _, mw, mh = self._rects(1.0)
         return mw, mh
 
-    def checkpoint(self):
-        self._undo.append(self._snap())
+    def checkpoint(self, label="Edit"):
+        self._undo.append(self._snap()); self._hist.append(str(label)[:60])
         if len(self._undo) > MAX_UNDO:
-            del self._undo[0]
-        self._redo.clear()
+            del self._undo[0]; del self._hist[0]
+        self._redo.clear(); self._hist_redo.clear()
+    def history_list(self):
+        return {"undo": list(self._hist), "redo": list(reversed(self._hist_redo))}
 
     def undo(self):
         with self.lock:
             if not self._undo:
                 return False
-            self._redo.append(self._snap())
+            self._redo.append(self._snap()); self._hist_redo.append(self._hist.pop() if self._hist else 'Edit')
             self._restore(self._undo.pop())
             self.rev += 1
             return True
@@ -449,7 +490,7 @@ class Document:
         with self.lock:
             if not self._redo:
                 return False
-            self._undo.append(self._snap())
+            self._undo.append(self._snap()); self._hist.append(self._hist_redo.pop() if self._hist_redo else 'Edit')
             self._restore(self._redo.pop())
             self.rev += 1
             return True
@@ -519,7 +560,7 @@ class Document:
             i = self.index(lid)
             self.checkpoint()
             src = self.layers[i]
-            n = Layer(src.img, src.name + " copy", src.visible, src.align,
+            n = Layer(src.img, src.name + " copy", src.visible, src.align, opacity=src.opacity, blend=src.blend, kind=src.kind, adjust=src.adjust,
                       x=src.x + (24 if self.free else 0), y=src.y + (24 if self.free else 0))
             self.layers.insert(i + 1, n)
             self.touch()
@@ -658,10 +699,13 @@ class Document:
         if not parts:
             return [], 0, 0
         if not self.free:
-            mw = max(p.width for _, p in parts)
+            pix=[p for l,p in parts if getattr(l,"kind","pixel")!="adjust"] or [parts[0][1]]
+            mw = max(p.width for p in pix)
             y = 0
             out = []
             for l, p in parts:
+                if getattr(l,"kind","pixel")=="adjust":
+                    out.append((l,p,0,max(0,y-p.height))); continue
                 out.append((l, p, _x_for(l.align, mw, p.width), y))
                 y += p.height
             return out, mw, y
@@ -681,7 +725,14 @@ class Document:
             return Image.new("RGB", (100, 100), "white")
         out = Image.new("RGB", (mw, mh), (255, 255, 255))
         for l, p, x, y in rects:
-            out.paste(p, (x, y))
+            if getattr(l,"kind","pixel")=="adjust":
+                out=_apply_adjust(out,l.adjust,l.opacity); continue
+            if l.opacity>=0.999 and l.blend=="normal":
+                out.paste(p,(x,y)); continue
+            base=out.crop((x,y,x+p.width,y+p.height))
+            blended=_blend(base,p.convert("RGB"),l.blend)
+            if l.opacity<0.999: blended=Image.blend(base,blended,l.opacity)
+            out.paste(blended,(x,y))
         return out
 
     def layout(self, k=1.0, header_h=0, page_w=None):
@@ -943,7 +994,7 @@ class Document:
             flat.paste(piece, (0, 0), piece)
             return self.add(flat, name)
 
-    def op_move_selection(self, lid, shape, dx, dy, scale=1.0, cut=True):
+    def op_move_selection(self, lid, shape, dx, dy, scale=1.0, cut=True, angle=0.0):
         """Lift the selected pixels and drop them dx,dy away (optionally scaled
         about their centre).  Paper-white is left behind when cut=True.  Content
         pushed past the layer edge grows the layer instead of being lost."""
@@ -964,6 +1015,7 @@ class Document:
                 nw = max(1, int(round(piece.width * scale)))
                 nh = max(1, int(round(piece.height * scale)))
                 piece = piece.resize((nw, nh), Image.Resampling.LANCZOS)
+            piece=piece.rotate(float(angle),expand=True,resample=Image.Resampling.BICUBIC) if angle else piece
             px = int(round(cx + dx - piece.width / 2.0))
             py = int(round(cy + dy - piece.height / 2.0))
             # grow canvas (white) if the piece leaves the layer
@@ -1009,6 +1061,113 @@ class Document:
             self.touch()
             return True
 
+    # ── remaining Photoshop tools ──────────────────────────────────────────
+    def set_opacity_blend(self,lid,opacity=None,blend=None):
+        with self.lock:
+            l=self.get(lid); self.checkpoint("Layer opacity/blend")
+            if opacity is not None: l.opacity=max(0.0,min(1.0,float(opacity)))
+            if blend in BLEND_MODES: l.blend=blend
+            self.touch(); return True
+    def add_adjustment(self,lid,adj):
+        with self.lock:
+            src=self.get(lid); self.checkpoint("Adjustment layer")
+            n=Layer(Image.new("RGB",src.img.size,(128,128,128)),"Adjustment: "+str((adj or {}).get("type","levels")),kind="adjust",adjust=adj,x=src.x,y=src.y)
+            self.layers.insert(self.index(lid)+1,n); self.touch(); return n
+    def op_brush_mode(self,lid,shape,mode,color=(0,0,0),alpha=90):
+        """smudge/dodge/burn/sponge/art-history/pattern/mixer brushes."""
+        with self.lock:
+            l,img=self._layer_edit(lid)
+            if not shape_is_big_enough(shape,img.size,1): return False
+            self.checkpoint(mode.replace("-"," ").title()+" brush")
+            mask=make_mask(img.size,shape).point(lambda v:v*int(alpha)//255)
+            if mode=="dodge": out=ImageEnhance.Brightness(img).enhance(1.35)
+            elif mode=="burn": out=ImageEnhance.Brightness(img).enhance(0.65)
+            elif mode=="sponge": out=ImageEnhance.Color(img).enhance(1.8)
+            elif mode=="sponge-desat": out=ImageEnhance.Color(img).enhance(0.25)
+            elif mode=="smudge": out=img.filter(ImageFilter.GaussianBlur(6)).transform(img.size,Image.AFFINE,(1,0,-8,0,1,0),resample=Image.BILINEAR,fillcolor=(255,255,255))
+            elif mode=="mixer":
+                tint=Image.new("RGB",img.size,tuple(color)); out=Image.blend(img.filter(ImageFilter.GaussianBlur(4)),tint,0.35)
+            elif mode=="pattern":
+                pat=Image.new("RGB",img.size,tuple(color)); d=ImageDraw.Draw(pat)
+                for yy in range(-img.height,img.width,24): d.line([yy,0,yy+img.height,img.height],fill=(255,255,255),width=8)
+                out=pat
+            elif mode=="art-history":
+                out=img.filter(ImageFilter.GaussianBlur(3))
+                if self._undo:
+                    for entry in reversed(self._undo[-1]):
+                        if entry[0]==lid and entry[1].size==img.size: out=entry[1]; break
+            else: return False
+            l.set_img(Image.composite(out,img,mask)); self.touch(); return True
+    def op_content_move(self,lid,shape,dx,dy):
+        """Content-aware move: heal the hole, drop piece at dx,dy."""
+        with self.lock:
+            l=self.get(lid); x1,y1,x2,y2=shape_bbox(shape,l.img.size)
+            if x2-x1<2 or y2-y1<2: return False
+            piece=l.img.crop((x1,y1,x2,y2)).convert("RGBA"); piece.putalpha(make_mask(l.img.size,shape).crop((x1,y1,x2,y2)))
+            self.checkpoint("Content-aware move")
+            base=l.img.copy(); m=make_mask(base.size,shape)
+            try:
+                import cv2,numpy as np
+                base=Image.fromarray(cv2.cvtColor(cv2.inpaint(cv2.cvtColor(np.array(base),cv2.COLOR_RGB2BGR),np.array(m),6,cv2.INPAINT_TELEA),cv2.COLOR_BGR2RGB))
+            except Exception:
+                base=Image.composite(base.filter(ImageFilter.GaussianBlur(10)),base,m)
+            base.paste(piece,(int(x1+dx),int(y1+dy)),piece); l.set_img(base); self.touch(); return True
+    def op_perspective(self,lid,quad):
+        """Perspective warp: quad = 4 [x,y] destination corners (TL,TR,BR,BL) for layer corners."""
+        with self.lock:
+            l,img=self._layer_edit(lid); w,h=img.size
+            if not quad or len(quad)!=4: return False
+            self.checkpoint("Perspective warp")
+            # solve coeffs mapping output->input for PIL PERSPECTIVE
+            import numpy as np
+            src=np.array([[0,0],[w,0],[w,h],[0,h]],float); dst=np.array(quad,float)
+            A=[]
+            for (x,y),(u,v) in zip(dst,src):
+                A.append([x,y,1,0,0,0,-u*x,-u*y]); A.append([0,0,0,x,y,1,-v*x,-v*y])
+            try: coeff=np.linalg.solve(np.array(A,float),src.flatten())
+            except Exception: return False
+            l.set_img(img.transform((w,h),Image.PERSPECTIVE,tuple(coeff),resample=Image.BICUBIC,fillcolor=(255,255,255)))
+            self.touch(); return True
+    def op_custom_shape(self,lid,kind,x1,y1,x2,y2,color,width=4):
+        with self.lock:
+            l,img=self._layer_edit(lid); self.checkpoint("Custom shape")
+            d=ImageDraw.Draw(img); col=tuple(int(c) for c in color)
+            x1,x2=sorted([x1,x2]); y1,y2=sorted([y1,y2]); cx,cy=(x1+x2)/2,(y1+y2)/2; rx,ry=(x2-x1)/2,(y2-y1)/2
+            import math
+            if kind=="star":
+                pts=[]
+                for i in range(10):
+                    r=1 if i%2==0 else .45; a=-math.pi/2+i*math.pi/5; pts.append((cx+rx*r*math.cos(a),cy+ry*r*math.sin(a)))
+                d.polygon(pts,fill=col)
+            elif kind=="heart":
+                pts=[(cx+rx*math.sin(t)**3,cy-ry*(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))/16) for t in [i*math.pi/40 for i in range(80)]]
+                d.polygon(pts,fill=col)
+            elif kind=="arrow":
+                d.polygon([(x1,cy-ry*.35),(x2-rx*.6,cy-ry*.35),(x2-rx*.6,y1),(x2,cy),(x2-rx*.6,y2),(x2-rx*.6,cy+ry*.35),(x1,cy+ry*.35)],fill=col)
+            elif kind=="triangle": d.polygon([(cx,y1),(x2,y2),(x1,y2)],fill=col)
+            elif kind=="diamond": d.polygon([(cx,y1),(x2,cy),(cx,y2),(x1,cy)],fill=col)
+            else: d.regular_polygon((cx,cy,max(rx,ry)),6,fill=col)
+            l.set_img(img); self.touch(); return True
+    def op_path(self,lid,anchors,color,width=4,fill=False,close=False):
+        """Vector pen: anchors [{p:[x,y],in:[x,y],out:[x,y]}] cubic bezier stroke/fill."""
+        with self.lock:
+            if not anchors or len(anchors)<2: return False
+            l,img=self._layer_edit(lid); self.checkpoint("Pen path")
+            pts=[]
+            seq=list(anchors)+([anchors[0]] if close else [])
+            for a,b in zip(seq,seq[1:]):
+                p0=a["p"]; p1=a.get("out") or p0; p2=b.get("in") or b["p"]; p3=b["p"]
+                for i in range(24):
+                    t=i/24; mt=1-t
+                    pts.append((mt**3*p0[0]+3*mt*mt*t*p1[0]+3*mt*t*t*p2[0]+t**3*p3[0],
+                                mt**3*p0[1]+3*mt*mt*t*p1[1]+3*mt*t*t*p2[1]+t**3*p3[1]))
+            pts.append(tuple(seq[-1]["p"])); d=ImageDraw.Draw(img); col=tuple(int(c) for c in color)
+            if fill and len(pts)>2: d.polygon(pts,fill=col)
+            else: d.line(pts,fill=col,width=max(1,int(width)),joint="curve")
+            for a in anchors: d.ellipse([a["p"][0]-3,a["p"][1]-3,a["p"][0]+3,a["p"][1]+3],fill=col)
+            l.set_img(img); self.touch(); return True
+    def op_slice(self,lid,shape):
+        n=self.op_extract(lid,shape,cut=False,name="Slice"); return n
     # filters ---------------------------------------------------------------
     def op_filter(self, lid, name, **kw):
         """Whole-layer filters: trim, clean, pad, sharpen, upscale, levels,
