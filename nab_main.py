@@ -507,7 +507,7 @@ def _intro_page():
         import json as _j
         style = _early_ui("intro_style", "random")
         inject = ("<script>window.NAB_THEME=%s;window.NAB_SOUND=%s;window.NAB_STYLE=%s;</script>"
-                  % (_j.dumps(_early_ui("theme", "dark")), "true" if _early_ui("intro_sound", True) else "false", _j.dumps(style)))
+                  % (_j.dumps(_early_ui("theme", "light")), "true" if _early_ui("intro_sound", True) else "false", _j.dumps(style)))
         try:    # the page is loaded from a string (no address to fetch files from), so the 3D scenes go in inline
             with open(os.path.join(nab_web.ui_dir(), "intro_3d.js"), encoding="utf-8") as f:
                 js3d = f.read().replace("</script", "<\\/script")

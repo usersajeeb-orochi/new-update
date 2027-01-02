@@ -1,0 +1,258 @@
+/* NAB warm frosted glass — same style as PDF Maker v2.4.0, whole app.
+   Loaded last. Gradient translucency only (no backdrop blur: that caused
+   sidebar flicker in PDF Maker and costs weak PCs). Light warm glass is
+   the default; Dark = warm plum. Other themes keep their palette but get
+   the same pill / glass shapes. Slow-PC / quiet mode flattens the glow. */
+
+/* ── tokens ── */
+:root,[data-theme=light]{
+  --bg:#f7e8dd; --surf:rgba(255,251,247,.78); --surf2:rgba(255,255,255,.86);
+  --line:rgba(255,255,255,.85); --txt:#211a17; --dim:#6f5f58;
+  --acc:#ea6a1e; --acc2:#d95d12; --accrgb:234,106,30;
+  --grad:linear-gradient(135deg,#ff9a52,#f97316 55%,#ea580c);
+  --r:24px; --rs:16px; color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#241419; --surf:rgba(58,34,42,.78); --surf2:rgba(255,220,205,.14);
+  --line:rgba(255,214,196,.24); --txt:#fff5ef; --dim:#e3c8bd;
+  --acc:#ff9a52; --acc2:#f97316; --accrgb:255,154,82;
+  --grad:linear-gradient(135deg,#ff9a52,#f97316 55%,#ea580c);
+  --r:24px; --rs:16px; color-scheme:dark;
+}
+
+/* ── peach / pink ambient field ── */
+html{background:var(--bg)}
+body{background:
+  radial-gradient(900px 560px at 12% -10%,rgba(255,171,120,.75),transparent 62%),
+  radial-gradient(820px 520px at 92% 4%,rgba(255,150,190,.62),transparent 64%),
+  radial-gradient(760px 520px at 55% 112%,rgba(255,205,140,.66),transparent 66%),
+  linear-gradient(135deg,#f9e3d5,#f6d9dc 48%,#f3e2cf);
+  background-attachment:fixed;color:var(--txt)}
+[data-theme=dark] body{background:
+  radial-gradient(900px 560px at 10% -10%,rgba(234,120,70,.42),transparent 62%),
+  radial-gradient(820px 520px at 94% 2%,rgba(219,90,140,.38),transparent 64%),
+  radial-gradient(760px 520px at 52% 114%,rgba(217,150,70,.34),transparent 66%),
+  linear-gradient(135deg,#2b171d,#331a26 52%,#2a1a16);
+  background-attachment:fixed}
+body.stars .app,body.depth::before{background:transparent}
+#mfx{opacity:.35}
+.app,.view,.left,.right,.settings,.s-body{background:transparent}
+
+/* ── frosted shell: top bar, rail, toolbar, dock, status ── */
+.top,.rail,.toolbar,.dock,.status,.ps-tabs,.s-nav{
+  background:linear-gradient(165deg,rgba(255,255,255,.58),rgba(255,231,218,.42) 55%,rgba(252,220,232,.46));
+  border-color:rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+[data-theme=dark] .top,[data-theme=dark] .rail,[data-theme=dark] .toolbar,
+[data-theme=dark] .dock,[data-theme=dark] .status,[data-theme=dark] .ps-tabs,
+[data-theme=dark] .s-nav{
+  background:linear-gradient(165deg,rgba(84,48,58,.66),rgba(62,34,44,.58) 55%,rgba(74,42,50,.62));
+  border-color:rgba(255,214,196,.2);
+  box-shadow:inset 0 1px 0 rgba(255,230,218,.18)}
+.top::after{background:linear-gradient(90deg,#ff9a52,#f472b6,#ffcf8a);opacity:.8}
+.left{border-right-color:rgba(255,255,255,.65)}
+.right{border-left-color:rgba(255,255,255,.65)}
+[data-theme=dark] .left,[data-theme=dark] .right{border-color:rgba(255,214,196,.16)}
+.logo-dot{background:linear-gradient(135deg,#ff9a52,#f472b6);box-shadow:0 6px 16px -6px rgba(234,88,12,.8)}
+.brand b{letter-spacing:-.01em}
+
+/* ── frosted panels / cards (24px radius, warm shadow) ── */
+.card,.panel,.catbar,.tk-card,.card-float,.modal-card,.cmdk-box,.drawer,.menu,
+.gate .card,.ruler-menu,.dpeek .dp-c,.upd{
+  border-radius:24px;
+  background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,238,226,.55) 52%,rgba(253,226,238,.6));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff,0 28px 56px -28px rgba(176,92,52,.5);color:var(--txt)}
+[data-theme=dark] .card,[data-theme=dark] .panel,[data-theme=dark] .catbar,
+[data-theme=dark] .tk-card,[data-theme=dark] .card-float,[data-theme=dark] .modal-card,
+[data-theme=dark] .cmdk-box,[data-theme=dark] .drawer,[data-theme=dark] .menu,
+[data-theme=dark] .gate .card,[data-theme=dark] .ruler-menu,[data-theme=dark] .upd{
+  background:linear-gradient(150deg,rgba(92,54,64,.72),rgba(70,40,50,.62) 52%,rgba(82,46,58,.68));
+  border-color:rgba(255,214,196,.24);
+  box-shadow:inset 0 1px 0 rgba(255,230,218,.2),0 28px 56px -28px rgba(0,0,0,.65)}
+.card h4,.panel-h b,.cat-head{letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;color:#8a6f62}
+[data-theme=dark] .card h4,[data-theme=dark] .panel-h b,[data-theme=dark] .cat-head{color:#d8b3a4}
+.panel:hover,.card:hover,.tk-card:hover{background-image:radial-gradient(320px circle at var(--mx,50%) var(--my,-40%),rgba(255,171,120,.22),transparent 62%)}
+.gate{background:transparent}
+.modal,.cmdk{background:rgba(60,35,25,.32)}
+[data-theme=dark] .modal,[data-theme=dark] .cmdk{background:rgba(20,8,12,.55)}
+
+/* ── glass pill / circle buttons ── */
+.btn,.chip,.b,.qc,.tb.wide,.tk-tabs button,.gate-b{
+  border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,240,230,.55) 52%,rgba(246,222,210,.6));
+  border:1px solid rgba(255,255,255,.95);color:#2b201b;
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(190,140,115,.3),0 10px 24px -14px rgba(150,80,50,.6)}
+.btn:hover,.chip:hover,.b:hover,.gate-b:hover{background:linear-gradient(180deg,#fff,rgba(255,244,236,.85))}
+[data-theme=dark] .btn,[data-theme=dark] .chip,[data-theme=dark] .b,
+[data-theme=dark] .qc,[data-theme=dark] .tb.wide,[data-theme=dark] .tk-tabs button,
+[data-theme=dark] .gate-b{
+  background:linear-gradient(180deg,rgba(255,230,218,.22),rgba(255,214,196,.1) 52%,rgba(255,200,180,.14));
+  border-color:rgba(255,230,218,.35);color:#fff5ef;
+  box-shadow:inset 0 1px 0 rgba(255,240,232,.35),0 10px 24px -14px rgba(0,0,0,.6)}
+.icon-btn,.mini,.tb,.rb span{
+  border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,236,226,.45));
+  border:1px solid rgba(255,255,255,.95);color:#4a3730;
+  box-shadow:inset 0 1px 0 #fff,0 10px 24px -14px rgba(150,80,50,.55)}
+[data-theme=dark] .icon-btn,[data-theme=dark] .mini,[data-theme=dark] .tb,
+[data-theme=dark] .rb span{
+  background:linear-gradient(180deg,rgba(255,230,218,.24),rgba(255,214,196,.1));
+  border-color:rgba(255,230,218,.35);color:#ffe9dd;
+  box-shadow:inset 0 1px 0 rgba(255,240,232,.3),0 10px 24px -14px rgba(0,0,0,.55)}
+.tb.wide{border-radius:999px}
+.tb:hover,.icon-btn:hover,.mini:hover{filter:brightness(1.05)}
+.tb.active,#rulerBtn.active,#psBtn.active,#brandBtn.active,#quietBtn.on{
+  background:#211a17;color:#fff7f0;border-color:#211a17}
+[data-theme=dark] .tb.active,[data-theme=dark] #rulerBtn.active,
+[data-theme=dark] #psBtn.active,[data-theme=dark] #brandBtn.active,
+[data-theme=dark] #quietBtn.on{background:#fff1e8;color:#2b171d;border-color:#fff1e8}
+.rb{border-radius:20px;color:var(--dim)}
+.rb span{width:34px;height:34px;flex:none}
+.panel select{max-width:118px;min-width:0}
+.row label{min-width:0}
+.rb:hover{background:rgba(255,255,255,.55);color:var(--txt)}
+.rb.active{background:rgba(255,255,255,.72);color:#211a17;box-shadow:inset 0 1px 0 #fff,0 12px 26px -16px rgba(150,80,50,.65)}
+.rb.active span{background:#211a17;color:#fff7f0;border-color:#211a17}
+[data-theme=dark] .rb:hover{background:rgba(255,220,205,.12);color:#fff5ef}
+[data-theme=dark] .rb.active{background:rgba(255,220,205,.16);color:#fff5ef;box-shadow:inset 0 1px 0 rgba(255,240,232,.25)}
+[data-theme=dark] .rb.active span{background:#fff1e8;color:#2b171d;border-color:#fff1e8}
+
+/* ── black pill primary CTA + orange save ── */
+.btn.pri,.save,#ovSave{
+  background:#17120f;color:#fff8f2;border:1px solid rgba(255,255,255,.55);
+  border-radius:999px;font-weight:750;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 32px -16px rgba(60,35,25,.75)}
+.btn.pri:hover,.save:hover{background:#2b201b;filter:none}
+.save{background:linear-gradient(180deg,#ff9a52,#f97316 55%,#ea580c);color:#fff;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 16px 34px -16px rgba(234,88,12,.8)}
+.save:hover{background:linear-gradient(180deg,#ffab6e,#fb8434 55%,#f06414)}
+.btn.bad{background:#c62f3b;color:#fff}
+.suggest{background:#211a17;color:#fff7f0;box-shadow:0 16px 32px -16px rgba(60,35,25,.7)}
+.ci.hl{background:#211a17;color:#fff7f0}
+[data-theme=dark] .ci.hl{background:#fff1e8;color:#2b171d}
+
+/* ── white pill rows: categories, settings nav, menus, layers, recents ── */
+.cat-root,.cat-sub,.s-nav button,.mi,.ly,.rs,.tk-card{
+  border-radius:999px}
+.cat-root,.s-nav button,.mi,.ly,.rs{
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff,0 10px 24px -16px rgba(150,80,50,.5)}
+.cat-sub{background:rgba(255,255,255,.5)}
+.cat-root:hover,.cat-sub:hover,.s-nav button:hover,.mi:hover,.mi.hl,.ly:hover,.rs:hover{background:#fff}
+.cat-root.sel,.cat-sub.sel,.s-nav button.on,.mi.sel,.ly.sel{
+  background:#211a17;color:#fff7f0;border-color:#211a17}
+.cat-root.sel .cat-name,.cat-sub.sel .cat-name,.s-nav button.on{color:#fff7f0}
+.cat-key{background:#e9ddd6;color:#5f4c43;border-radius:999px}
+.tag,.pill,.ph-pos{background:#e9ddd6;color:#5f4c43;border-radius:999px}
+[data-theme=dark] .cat-root,[data-theme=dark] .s-nav button,[data-theme=dark] .mi,
+[data-theme=dark] .ly,[data-theme=dark] .rs{
+  background:rgba(255,220,205,.1);border-color:rgba(255,214,196,.2);box-shadow:none;color:#fff5ef}
+[data-theme=dark] .cat-sub{background:rgba(255,220,205,.05);color:#f3ddd2}
+[data-theme=dark] .cat-root:hover,[data-theme=dark] .cat-sub:hover,
+[data-theme=dark] .s-nav button:hover,[data-theme=dark] .mi:hover,
+[data-theme=dark] .mi.hl,[data-theme=dark] .ly:hover,[data-theme=dark] .rs:hover{background:rgba(255,220,205,.2)}
+[data-theme=dark] .cat-root.sel,[data-theme=dark] .cat-sub.sel,
+[data-theme=dark] .s-nav button.on,[data-theme=dark] .mi.sel,[data-theme=dark] .ly.sel{
+  background:#fff1e8;color:#2b171d;border-color:#fff1e8}
+[data-theme=dark] .cat-root.sel .cat-name,[data-theme=dark] .cat-sub.sel .cat-name,
+[data-theme=dark] .s-nav button.on{color:#2b171d}
+[data-theme=dark] .cat-key,[data-theme=dark] .tag,[data-theme=dark] .pill{
+  background:rgba(255,220,205,.18);color:#f3ddd2}
+.tk-card.on{background:rgba(255,255,255,.92);border-color:rgba(34,197,94,.65)}
+[data-theme=dark] .tk-card.on{background:rgba(255,220,205,.18)}
+
+/* ── white pill inputs ── */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+select,textarea,.mfi,.gate-r{
+  border-radius:16px;background:rgba(255,255,255,.92);color:#211a17;
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 #fff,0 8px 20px -14px rgba(150,80,50,.5)}
+.mfi,.gate-r{border-radius:999px;text-align:center}
+textarea{border-radius:20px}
+input:focus,select:focus,textarea:focus,.mfi:focus{
+  border-color:rgba(234,120,70,.8);box-shadow:0 0 0 3px rgba(234,120,70,.28);outline:0}
+::placeholder{color:#a08a7f}
+input[type=checkbox]{background:rgba(255,255,255,.9);border-color:rgba(190,140,115,.55)}
+input[type=checkbox]:checked{background:#211a17;border-color:#211a17}
+input[type=range]{accent-color:#f97316}
+kbd{background:#e9ddd6;color:#5f4c43;border-color:rgba(190,140,115,.4)}
+[data-theme=dark] kbd{background:rgba(255,220,205,.18);color:#f3ddd2}
+select option{background:#fff8f2;color:#211a17}
+
+/* ── canvas stage + rulers stay readable over the ambient field ── */
+.stage{background:repeating-conic-gradient(rgba(255,255,255,.34) 0 25%,rgba(255,240,230,.14) 0 50%) 0 0/24px 24px}
+[data-theme=dark] .stage{background:repeating-conic-gradient(rgba(255,220,205,.07) 0 25%,rgba(0,0,0,.12) 0 50%) 0 0/24px 24px}
+.ruler,#rulerCorner{background:rgba(255,248,242,.92);border-color:rgba(255,255,255,.85);color:#6f5f58}
+#rulerCorner:hover{background:#211a17;color:#fff7f0}
+[data-theme=dark] .ruler,[data-theme=dark] #rulerCorner{background:rgba(66,40,48,.94);border-color:rgba(255,214,196,.2);color:#e3c8bd}
+.ps-tab{border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.55);margin-bottom:4px}
+.ps-tab.on{background:#211a17;color:#fff7f0;border-color:#211a17}
+[data-theme=dark] .ps-tab{background:rgba(255,220,205,.1);border-color:rgba(255,214,196,.2)}
+[data-theme=dark] .ps-tab.on{background:#fff1e8;color:#2b171d}
+
+/* ── toasts, tables, misc rows ── */
+.toast{border-radius:999px;background:rgba(255,251,247,.94);color:#211a17;
+  border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 38px -18px rgba(120,65,40,.65)}
+[data-theme=dark] .toast{background:rgba(66,40,48,.96);color:#fff5ef;border-color:rgba(255,214,196,.3)}
+table.t td{border-bottom-color:rgba(190,140,115,.25)}
+[data-theme=dark] table.t td{border-bottom-color:rgba(255,214,196,.16)}
+.kv{border-radius:999px;padding:4px 8px}
+.kv:hover{background:rgba(255,255,255,.55)}
+[data-theme=dark] .kv:hover{background:rgba(255,220,205,.1)}
+.drawer{border-radius:24px 0 0 24px}
+#view-pdf iframe{border-radius:24px}
+.ov{background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,238,226,.62) 52%,rgba(253,226,238,.66));
+  border:1px solid rgba(255,255,255,.9);border-radius:24px;color:var(--txt)}
+[data-theme=dark] .ov{background:linear-gradient(150deg,rgba(92,54,64,.85),rgba(70,40,50,.8));border-color:rgba(255,214,196,.24)}
+.ov-cat{border-radius:999px;background:rgba(255,255,255,.88);color:#211a17}
+[data-theme=dark] .ov-cat{background:rgba(255,240,232,.94)}
+.ov-th{border-radius:18px;background:rgba(255,255,255,.65)}
+[data-theme=dark] .ov-th{background:rgba(255,220,205,.1)}
+
+/* skeleton + intro frame match the warm field (no dark flash) */
+#skel{background:linear-gradient(135deg,#f9e3d5,#f6d9dc 48%,#f3e2cf)!important;color:#6f5f58!important}
+#skel .b{color:#211a17!important}
+#skel .top,#skel .rail,#skel .col,#skel .side{border-color:rgba(255,255,255,.8)!important}
+#skel .sk{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.95),rgba(255,255,255,.55))!important;background-size:200% 100%!important}
+#skel .dot{background:linear-gradient(135deg,#ff9a52,#f472b6)!important}
+
+/* ── performance / quiet: flat, no glow (PDF Maker perf rule) ── */
+body.slow,body.quiet{background:var(--bg)}
+body.slow .top,body.slow .rail,body.slow .toolbar,body.slow .dock,body.slow .status,
+body.slow .card,body.slow .panel,body.slow .catbar,body.slow .btn,body.slow .chip,
+body.slow .cat-root,body.slow .ly,body.slow .rs,
+body.quiet .card,body.quiet .panel,body.quiet .catbar{
+  background:var(--surf);box-shadow:none}
+body.slow .save{background:#ea580c;box-shadow:none}
+body.slow #mfx,body.quiet #mfx{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.cat-root.sel .cat-key,.cat-sub.sel .cat-key{background:rgba(255,255,255,.22);color:#fff7f0}
+[data-theme=dark] .cat-root.sel .cat-key,[data-theme=dark] .cat-sub.sel .cat-key{background:#e9ddd6;color:#5f4c43}
+#phonePanel:empty{display:none}
+
+/* ── sidebar rail: clean, professional (no glass circles, no dock swell,
+   no hover spin — one quiet active pill, aligned icon + label) ── */
+.app{grid-template-columns:72px 1fr}
+.rail{gap:2px;padding:10px 8px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,238,228,.34));box-shadow:none}
+[data-theme=dark] .rail{background:linear-gradient(180deg,rgba(84,48,58,.5),rgba(62,34,44,.42))}
+.rb{height:54px;flex:none;justify-content:center;gap:4px;padding:0;border-radius:14px;
+  color:#7a675e;background:transparent;box-shadow:none;transition:background-color .12s,color .12s}
+.rb .ric{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.rb small{font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1}
+.rb:hover{background:rgba(255,255,255,.5);color:#3a2c26}
+.rb.active{background:rgba(255,255,255,.88);color:#211a17;
+  box-shadow:inset 0 1px 0 #fff,0 6px 16px -10px rgba(150,80,50,.55)}
+.rb.active .ric{color:#ea6a1e}
+.rb:focus-visible{outline:2px solid rgba(234,106,30,.65);outline-offset:-2px}
+.rb[data-view=settings]{border-top:1px solid rgba(190,140,115,.28);border-radius:0 0 14px 14px;margin-top:2px}
+[data-theme=dark] .rb{color:#cdb0a4}
+[data-theme=dark] .rb:hover{background:rgba(255,220,205,.1);color:#fff5ef}
+[data-theme=dark] .rb.active{background:rgba(255,220,205,.16);color:#fff5ef;box-shadow:inset 0 1px 0 rgba(255,240,232,.22)}
+[data-theme=dark] .rb.active .ric{color:#ff9a52}
+[data-theme=dark] .rb[data-view=settings]{border-top-color:rgba(255,214,196,.18)}
+body.depth .rail .rb,body.depth .rail .rb.active{transform:none;box-shadow:none}
+body.depth .rail .rb.active{box-shadow:inset 0 1px 0 #fff,0 6px 16px -10px rgba(150,80,50,.55)}
+@media (max-height:760px){.rb{height:48px}}
+@media (max-height:600px){.rb{height:42px}.rb small{display:none}}

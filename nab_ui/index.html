@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-mode="light">
 <head>
 <meta charset="utf-8">
 <title>News Automation Bot</title>
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/s/polish.css">
 <link rel="stylesheet" href="/s/depth.css">
 <link rel="stylesheet" href="/s/room.css">
+<link rel="stylesheet" href="/s/warm.css">
 <style>
 #skel{position:fixed;inset:0;z-index:9999;background:#0b0d12;color:#8f93ac;font:14px 'Segoe UI',system-ui,sans-serif;transition:opacity .25s}
 #skel.off{opacity:0;pointer-events:none}
@@ -40,7 +41,7 @@
   if (!on) return;
   var snd = "1"; try { snd = localStorage.getItem("nab_intro_sound") === "0" ? "0" : "1"; } catch (e) {}
   var f = document.createElement("iframe"); f.id = "introFrame"; f.setAttribute("allow", "autoplay"); f.setAttribute("tabindex", "-1"); f.src = "/s/intro.html?s=" + snd;
-  f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#030a14;transition:opacity .45s";
+  f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;background:#f7e8dd;transition:opacity .45s";
   window.INTRO.f = f; document.body.appendChild(f);
   window.addEventListener("message", function (e) {
     var d = e.data || {};
@@ -79,18 +80,18 @@
 
   <!-- ───────── nav rail ───────── -->
   <nav class="rail" id="rail">
-    <button class="rb active" data-view="clip" title="Clip"><span>✂</span><small data-i18n="nav_clip">Clip</small></button>
-    <button class="rb" data-view="tracker" title="Tracker"><span>📰</span><small data-i18n="nav_tracker">Tracker</small></button>
-    <button class="rb" data-view="pdf" title="PDF Maker"><span>📄</span><small>PDF</small></button>
-    <button class="rb" data-view="mail" title="Send by mail"><span>📧</span><small>Mail</small></button>
-    <button class="rb" data-view="search" title="OCR search"><span>🔎</span><small data-i18n="nav_search">Search</small></button>
-    <button class="rb" data-view="shot" title="Screenshot Bot"><span>◫</span><small>Shots</small></button>
-    <button class="rb" data-view="reports" title="Reports"><span>▦</span><small>Reports</small></button>
-    <button class="rb" data-view="hunt" title="News Hunter"><span>⌖</span><small>Hunter</small></button>
-    <button class="rb" data-view="pr" title="PR Value Calculator"><span>%</span><small>PR Value</small></button>
-    <button class="rb" data-view="subs" title="Subscriptions"><span>🧾</span><small data-i18n="nav_subs">Subs</small></button>
+    <button class="rb active" data-view="clip" title="Clip"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><small data-i18n="nav_clip">Clip</small></button>
+    <button class="rb" data-view="tracker" title="Tracker"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2zM18 9h2v8a2 2 0 0 1-2 2"/><path d="M7 9h8M7 13h8M7 16h5"/></svg><small data-i18n="nav_tracker">Tracker</small></button>
+    <button class="rb" data-view="pdf" title="PDF Maker"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><small>PDF</small></button>
+    <button class="rb" data-view="mail" title="Send by mail"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><small>Mail</small></button>
+    <button class="rb" data-view="search" title="OCR search"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><small data-i18n="nav_search">Search</small></button>
+    <button class="rb" data-view="shot" title="Screenshot Bot"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg><small>Shots</small></button>
+    <button class="rb" data-view="reports" title="Reports"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><small>Reports</small></button>
+    <button class="rb" data-view="hunt" title="News Hunter"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><small>Hunter</small></button>
+    <button class="rb" data-view="pr" title="PR Value Calculator"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg><small>PR Value</small></button>
+    <button class="rb" data-view="subs" title="Subscriptions"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><small data-i18n="nav_subs">Subs</small></button>
     <div class="grow"></div>
-    <button class="rb" data-view="settings" title="Settings"><span>⚙</span><small data-i18n="nav_settings">Settings</small></button>
+    <button class="rb" data-view="settings" title="Settings"><svg class="ric" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><small data-i18n="nav_settings">Settings</small></button>
   </nav>
 
   <!-- ───────── Clip view ───────── -->

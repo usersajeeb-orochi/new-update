@@ -1,3 +1,6 @@
+v3.1.4
+  * Whole NAB now wears the PDF Maker v2.4.0 warm frosted-glass style: light warm glass with peach/pink ambient field is the default, Dark is warm plum; frosted 24px panels, white pill rows, glass pill/circle buttons, black pill primary buttons and the orange Save pill across Clip, tools, Settings, overlay and start-up. No backdrop blur (no sidebar flicker); slow-PC/quiet mode flattens the glow. The PDF tab follows NAB light/dark live.
+
 v3.1.3
   * PDF tab is now the full standalone PDF Maker v2.4.0 (warm frosted-glass light/dark, editor tools, Quick PDF, split view, share, calendar, gestures, duplicate/blur, settings) embedded in NAB, replacing the simplified reorder screen.
 

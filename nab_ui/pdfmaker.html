@@ -4862,6 +4862,7 @@ if(tag)tag.textContent=tag.textContent.replace(/v[\\d.]+/,"v2.4.0");
 try{const q=new URLSearchParams(location.search);
  if(q.get("theme")==="dark"){document.body.classList.add("dark");document.body.classList.remove("light")}
  if(q.get("theme")==="light"){document.body.classList.remove("dark");document.body.classList.add("light")}
+ window.addEventListener("message",function(e){var d=e.data||{};if(d.t==="nab-theme"){document.body.classList.toggle("dark",d.theme==="dark");document.body.classList.toggle("light",d.theme!=="dark")}});
  if(q.get("expand")==="1")document.body.classList.remove("rail");
  if(q.get("view"))setTimeout(()=>{["tourVeil","tourCard"].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display="none"});
   const b=document.querySelector('[data-k="'+q.get("view")+'"]');if(b)b.click()},2600);
